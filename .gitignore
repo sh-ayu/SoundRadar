@@ -1,0 +1,7 @@
+.xmake/
+build/
+bin/
+# Test binaries built by hand (see tests/ClassifierTest.cpp)
+build-tests/
+WORKLOG.md
+SPEC.md

@@ -1,0 +1,315 @@
+{
+  "$schema": "https://raw.githubusercontent.com/AFAlimru/ModMenuBE/main/schema/modmenu.schema.json",
+  "authors": [
+    "sh-ayu"
+  ],
+  "license": "MIT",
+  "icon": "icon.png",
+  "badges": [
+    "client"
+  ],
+  "lip": "github.com/sh-ayu/SoundRadar",
+  "links": {
+    "source": "https://github.com/sh-ayu/SoundRadar"
+  },
+  "config": {
+    "files": [
+      {
+        "path": "config/config.json",
+        "hidden": [
+          "version"
+        ],
+        "listedOnly": true,
+        "restartRequired": false,
+        "sections": [
+          {
+            "title": {
+              "en_US": "Radar",
+              "ja_JP": "レーダー"
+            },
+            "options": [
+              {
+                "key": "enabled",
+                "label": {
+                  "en_US": "Enabled",
+                  "ja_JP": "有効"
+                }
+              },
+              {
+                "key": "range",
+                "label": {
+                  "en_US": "Range in blocks",
+                  "ja_JP": "範囲（ブロック）"
+                },
+                "min": 1,
+                "max": 128,
+                "step": 1
+              },
+              {
+                "key": "maxIndicators",
+                "label": {
+                  "en_US": "Maximum indicators",
+                  "ja_JP": "最大マーカー数"
+                },
+                "min": 1,
+                "max": 64,
+                "step": 1
+              },
+              {
+                "key": "fadeSeconds",
+                "label": {
+                  "en_US": "Fade duration in seconds",
+                  "ja_JP": "フェード時間（秒）"
+                },
+                "min": 0.1,
+                "max": 10,
+                "step": 0.1
+              },
+              {
+                "key": "style",
+                "label": {
+                  "en_US": "Layout",
+                  "ja_JP": "表示位置"
+                },
+                "choices": [
+                  {
+                    "value": "ring",
+                    "label": {
+                      "en_US": "Around the crosshair",
+                      "ja_JP": "照準の周り"
+                    }
+                  },
+                  {
+                    "value": "edge",
+                    "label": {
+                      "en_US": "Screen edge",
+                      "ja_JP": "画面の端"
+                    }
+                  }
+                ]
+              },
+              {
+                "key": "ringRadius",
+                "label": {
+                  "en_US": "Ring distance from crosshair",
+                  "ja_JP": "照準から円までの距離"
+                },
+                "description": {
+                  "en_US": "Ring layout. Scaled with overall size.",
+                  "ja_JP": "円表示用。全体の大きさに連動します。"
+                },
+                "min": 12,
+                "max": 120,
+                "step": 1
+              },
+              {
+                "key": "arcThickness",
+                "label": {
+                  "en_US": "Arc thickness multiplier",
+                  "ja_JP": "弧の太さの倍率"
+                },
+                "description": {
+                  "en_US": "Ring layout.",
+                  "ja_JP": "円表示用。"
+                },
+                "min": 0.5,
+                "max": 3,
+                "step": 0.1
+              },
+              {
+                "key": "scale",
+                "label": {
+                  "en_US": "Indicator scale",
+                  "ja_JP": "マーカーの大きさ"
+                },
+                "min": 0.5,
+                "max": 3,
+                "step": 0.1
+              },
+              {
+                "key": "opacity",
+                "label": {
+                  "en_US": "Opacity",
+                  "ja_JP": "不透明度"
+                },
+                "min": 0,
+                "max": 1,
+                "step": 0.05
+              },
+              {
+                "key": "hotkey",
+                "label": {
+                  "en_US": "Toggle key",
+                  "ja_JP": "切り替えキー"
+                },
+                "description": {
+                  "en_US": "Windows virtual-key code. F10 is 121.",
+                  "ja_JP": "Windows の仮想キーコード。F10 は 121。"
+                },
+                "min": 1,
+                "max": 254,
+                "step": 1
+              }
+            ]
+          },
+          {
+            "title": {
+              "en_US": "Sound categories",
+              "ja_JP": "音のカテゴリ"
+            },
+            "options": [
+              {
+                "key": "hostile",
+                "label": {
+                  "en_US": "Hostile mobs",
+                  "ja_JP": "敵対的モブ"
+                }
+              },
+              {
+                "key": "neutral",
+                "label": {
+                  "en_US": "Neutral mobs",
+                  "ja_JP": "中立的モブ"
+                }
+              },
+              {
+                "key": "passive",
+                "label": {
+                  "en_US": "Passive mobs",
+                  "ja_JP": "友好的モブ"
+                }
+              },
+              {
+                "key": "players",
+                "label": {
+                  "en_US": "Other players",
+                  "ja_JP": "他のプレイヤー"
+                }
+              },
+              {
+                "key": "explosion",
+                "label": {
+                  "en_US": "Explosions and fuses",
+                  "ja_JP": "爆発と導火音"
+                }
+              },
+              {
+                "key": "projectile",
+                "label": {
+                  "en_US": "Projectiles",
+                  "ja_JP": "飛び道具"
+                }
+              },
+              {
+                "key": "block",
+                "label": {
+                  "en_US": "Blocks",
+                  "ja_JP": "ブロック"
+                }
+              },
+              {
+                "key": "footstep",
+                "label": {
+                  "en_US": "Footsteps",
+                  "ja_JP": "足音"
+                }
+              },
+              {
+                "key": "ambient",
+                "label": {
+                  "en_US": "Ambient sounds",
+                  "ja_JP": "環境音"
+                }
+              },
+              {
+                "key": "other",
+                "label": {
+                  "en_US": "Other sounds",
+                  "ja_JP": "その他の音"
+                }
+              }
+            ]
+          },
+          {
+            "title": {
+              "en_US": "Marker colors (#RRGGBB)",
+              "ja_JP": "マーカーの色（#RRGGBB）"
+            },
+            "options": [
+              {
+                "key": "hostileColor",
+                "label": {
+                  "en_US": "Hostile mobs",
+                  "ja_JP": "敵対的モブ"
+                }
+              },
+              {
+                "key": "neutralColor",
+                "label": {
+                  "en_US": "Neutral mobs",
+                  "ja_JP": "中立的モブ"
+                }
+              },
+              {
+                "key": "passiveColor",
+                "label": {
+                  "en_US": "Passive mobs",
+                  "ja_JP": "友好的モブ"
+                }
+              },
+              {
+                "key": "playersColor",
+                "label": {
+                  "en_US": "Other players",
+                  "ja_JP": "他のプレイヤー"
+                }
+              },
+              {
+                "key": "explosionColor",
+                "label": {
+                  "en_US": "Explosions and fuses",
+                  "ja_JP": "爆発と導火音"
+                }
+              },
+              {
+                "key": "projectileColor",
+                "label": {
+                  "en_US": "Projectiles",
+                  "ja_JP": "飛び道具"
+                }
+              },
+              {
+                "key": "blockColor",
+                "label": {
+                  "en_US": "Blocks",
+                  "ja_JP": "ブロック"
+                }
+              },
+              {
+                "key": "footstepColor",
+                "label": {
+                  "en_US": "Footsteps",
+                  "ja_JP": "足音"
+                }
+              },
+              {
+                "key": "ambientColor",
+                "label": {
+                  "en_US": "Ambient sounds",
+                  "ja_JP": "環境音"
+                }
+              },
+              {
+                "key": "otherColor",
+                "label": {
+                  "en_US": "Other sounds",
+                  "ja_JP": "その他の音"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

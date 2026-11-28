@@ -1,0 +1,22 @@
+format = 4
+id = "github.com/sh-ayu/SoundRadar"
+version = "1.0.0"
+
+[info]
+name = "SoundRadar"
+description = "Shows the direction of nearby sounds on the HUD for players who are hard of hearing or play muted. Client-only, no packets."
+tags = ["utility", "hud", "accessibility"]
+logo = "https://raw.githubusercontent.com/sh-ayu/SoundRadar/main/assets/icon.png"
+
+[[variants.""]]
+side = "client"
+platform = "win-x64"
+preserve = ["mods/SoundRadar/config/"]
+
+[variants."".deps]
+"github.com/LiteLDev/LeviLamina" = "26.60.9"
+
+[[variants."".assets]]
+type = "zip"
+urls = ["https://{{id}}/releases/download/v{{version}}/SoundRadar-client-windows-x64.zip"]
+place = [{ src = "SoundRadar/", dest = "mods/SoundRadar/" }]
