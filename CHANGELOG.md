@@ -2,6 +2,14 @@
 
 All notable changes to **SoundRadar for LeviLamina** are documented in this file.
 
+## [1.0.3] - 2026-11-29
+
+- Accept whole-number floats such as `121.0` for integer settings in `config.json`. Previously such values were rejected and the setting fell back to its default.
+
+### 日本語
+
+- `config.json` の整数の設定項目で、`121.0` のような小数点付きの整数値も受け付けるようにしました。これまでは読み込まれず、既定値に戻っていました。
+
 ## [1.0.2] - 2026-11-29
 
 - Restore 6 level sound event classification rules (`AbsorbBlock`, `Activate`, `AddChest`, `Bow`, `Deny`, `Fall`) that were previously commented out, and fix prefix rule precedence for `lodestone_compass.link_compass_to_lodestone`, `beacon.power`, and `game.player.die`.

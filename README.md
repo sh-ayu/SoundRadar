@@ -45,7 +45,7 @@ Sound names are classified from real data. `LevelSoundEvent` names come from the
 
 This release targets **Minecraft Bedrock for Windows x64 1.26.60.5** with **LeviLamina Client 26.60.10**.
 
-In LeviLauncher, use [Install SoundRadar](levilauncher://install/github.com/sh-ayu/SoundRadar?version=1.0.2). With lip:
+In LeviLauncher, use [Install SoundRadar](levilauncher://install/github.com/sh-ayu/SoundRadar?version=1.0.3). With lip:
 
 ```bash
 lip install github.com/sh-ayu/SoundRadar
