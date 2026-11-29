@@ -34,7 +34,14 @@ bool readField(Json const& data, std::string_view key, Json& value) {
     if (field == data.end()) return false;
     if (field->type() != value.type() && !(field->is_number() && value.is_number())) return false;
     if (value.is_number_integer()) {
-        if (!field->is_number_integer()) return false;
+        if (field->is_number_float()) {
+            // Accept integral floats such as 121.0, which are valid JSON for an integer setting.
+            auto number = field->get<double>();
+            if (!std::isfinite(number) || std::trunc(number) != number || number < std::numeric_limits<int>::min()
+                || number > std::numeric_limits<int>::max()) return false;
+            value = static_cast<std::int64_t>(number);
+            return true;
+        }
         if (field->is_number_unsigned()) {
             if (field->get<std::uint64_t>() > std::numeric_limits<int>::max()) return false;
         } else {
