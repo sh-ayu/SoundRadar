@@ -59,9 +59,12 @@ struct EventRule {
 };
 
 constexpr std::array kEventRules{
-    // --- blocks, containers, redstone, workstations --- EventRule{"AbsorbBlock"sv, kBlock},
-    // --- ambient world noise --- EventRule{"Activate"sv, kAmbient},
-    // --- non-positional or self-inflicted actions --- EventRule{"AddChest"sv, kOther},
+    // --- blocks, containers, redstone, workstations ---
+    EventRule{"AbsorbBlock"sv, kBlock},
+    // --- ambient world noise ---
+    EventRule{"Activate"sv, kAmbient},
+    // --- non-positional or self-inflicted actions ---
+    EventRule{"AddChest"sv, kOther},
     EventRule{"Ambient"sv, kAmbient},
     EventRule{"AmbientAdditionBasaltDeltas"sv, kAmbient},
     EventRule{"AmbientAdditionCrimsonForest"sv, kAmbient},
@@ -115,7 +118,8 @@ constexpr std::array kEventRules{
     EventRule{"BottleEmpty"sv, kOther},
     EventRule{"BottleFill"sv, kOther},
     EventRule{"Bounce"sv, kOther},
-    // --- projectiles --- EventRule{"Bow"sv, kProjectile},
+    // --- projectiles ---
+    EventRule{"Bow"sv, kProjectile},
     EventRule{"BowHit"sv, kProjectile},
     EventRule{"Break"sv, kBlock},
     EventRule{"BreakBaby"sv, kBlock},
@@ -178,7 +182,8 @@ constexpr std::array kEventRules{
     EventRule{"CrossbowShoot"sv, kProjectile},
     EventRule{"Deactivate"sv, kAmbient},
     EventRule{"DecoratedPotInsert"sv, kBlock},
-    // --- local-only: UI, music, jukebox discs --- EventRule{"Deny"sv, kIgnore},
+    // --- local-only: UI, music, jukebox discs ---
+    EventRule{"Deny"sv, kIgnore},
     EventRule{"Detach"sv, kOther},
     EventRule{"Dismount"sv, kOther},
     EventRule{"DoorClose"sv, kBlock},
@@ -205,7 +210,8 @@ constexpr std::array kEventRules{
     EventRule{"Explode"sv, kExplosion},
     EventRule{"ExtinguishCandle"sv, kBlock},
     EventRule{"ExtinguishFire"sv, kAmbient},
-    // --- footsteps / landings --- EventRule{"Fall"sv, kFootstep},
+    // --- footsteps / landings ---
+    EventRule{"Fall"sv, kFootstep},
     EventRule{"FallBig"sv, kFootstep},
     EventRule{"FallSmall"sv, kFootstep},
     EventRule{"FenceGateClose"sv, kBlock},
@@ -832,6 +838,7 @@ constexpr std::array kPrefixRules{
     PrefixRule{"hud."sv, kIgnore},
     PrefixRule{"vr."sv, kIgnore},
     PrefixRule{"camera."sv, kIgnore},
+    PrefixRule{"lodestone_compass.link_compass_to_lodestone"sv, kBlock},
     PrefixRule{"lodestone_compass."sv, kIgnore},
     PrefixRule{"elytra."sv, kIgnore},
     PrefixRule{"item.book."sv, kIgnore},
@@ -894,6 +901,7 @@ constexpr std::array kPrefixRules{
     PrefixRule{"crafter."sv, kBlock},
     PrefixRule{"decorated_pot."sv, kBlock},
     PrefixRule{"sponge."sv, kBlock},
+    PrefixRule{"beacon.power"sv, kAmbient},
     PrefixRule{"beacon."sv, kBlock},
     PrefixRule{"conduit."sv, kBlock},
     PrefixRule{"copper.wax."sv, kBlock},
@@ -917,7 +925,6 @@ constexpr std::array kPrefixRules{
     PrefixRule{"respawn_anchor."sv, kAmbient},
     PrefixRule{"smithing_table."sv, kBlock},
     PrefixRule{"enchanting_table.use"sv, kBlock},
-    PrefixRule{"lodestone_compass.link_compass_to_lodestone"sv, kBlock},
 
     // world ambience
     PrefixRule{"ambient."sv, kAmbient},
@@ -928,7 +935,6 @@ constexpr std::array kPrefixRules{
     PrefixRule{"damage."sv, kAmbient},
     PrefixRule{"fire."sv, kAmbient},
     PrefixRule{"particle."sv, kAmbient},
-    PrefixRule{"beacon.power"sv, kAmbient},
     PrefixRule{"chime."sv, kAmbient},
     PrefixRule{"resonate."sv, kAmbient},
     PrefixRule{"hatch."sv, kAmbient},
@@ -1169,7 +1175,8 @@ Category classify(SoundSource const& src) {
     const EventRule* eventRule = src.levelSoundEvent.empty() ? nullptr : binaryFindName(kEventRules, src.levelSoundEvent);
     const Category eventCategory = categorize(eventRule);
     const bool playerActor = src.actorIsPlayer || src.actorTypeId == "minecraft:player"sv;
-    const bool playerName = startsWith(src.soundName, "mob.player."sv) || startsWith(src.soundName, "game.player."sv);
+    const bool playerName = (startsWith(src.soundName, "mob.player."sv) || startsWith(src.soundName, "game.player."sv))
+        && !startsWith(src.soundName, "game.player.die"sv);
 
     // 1. Explosions and fuses are decisive no matter who caused them.
     if (eventCategory == kExplosion || startsWith(src.soundName, "random.explode"sv) ||
@@ -1185,7 +1192,7 @@ Category classify(SoundSource const& src) {
 
     // 3. Local-only paths: UI, music, jukebox discs.
     if (eventCategory == kIgnore || startsWith(src.soundName, "ui."sv) || startsWith(src.soundName, "music."sv) ||
-        startsWith(src.soundName, "record."sv)) {
+        startsWith(src.soundName, "record."sv) || startsWith(src.soundName, "game.player.die"sv)) {
         return kIgnore;
     }
 

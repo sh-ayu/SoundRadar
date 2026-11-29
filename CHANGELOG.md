@@ -2,6 +2,18 @@
 
 All notable changes to **SoundRadar for LeviLamina** are documented in this file.
 
+## [1.0.2] - 2026-11-29
+
+- Restore 6 level sound event classification rules (`AbsorbBlock`, `Activate`, `AddChest`, `Bow`, `Deny`, `Fall`) that were previously commented out, and fix prefix rule precedence for `lodestone_compass.link_compass_to_lodestone`, `beacon.power`, and `game.player.die`.
+- Save `config.json` atomically via a temporary file and preserve the active configuration if a hot-reload temporarily fails to read or parse the file.
+- Remove redundant double drop-shadow rendering on HUD labels, scale the ON/OFF toggle pill with `scale`, and drain pending sound events while the HUD is hidden.
+
+### 日本語
+
+- コメントアウトされていた 6 件のレベルサウンド分類ルール（`AbsorbBlock`、`Activate`、`AddChest`、`Bow`、`Deny`、`Fall`）を復元し、`lodestone_compass.link_compass_to_lodestone`・`beacon.power`・`game.player.die` の優先順位を修正しました。
+- `config.json` の保存を一時ファイル経由の原子的な置換に変更し、ホットリロード時に一時的な読み込み・パース失敗が起きても既存の設定を維持するようにしました。
+- HUD ラベルの二重シャドウ描画を解消し、ON/OFF トグル表示を `scale` に追従させ、HUD 非表示中に未処理イベントが滞留しないようにしました。
+
 ## [1.0.1] - 2026-11-29
 
 - Ignore experience pickup and level-up sounds in the radar HUD.

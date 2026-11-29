@@ -45,7 +45,7 @@
 
 本リリースは Windows x64 の **Minecraft Bedrock 1.26.60.5** と **LeviLamina Client 26.60.10** を対象としています。
 
-LeviLauncher からは [SoundRadar を導入](levilauncher://install/github.com/sh-ayu/SoundRadar?version=1.0.1)できます。lip を使う場合：
+LeviLauncher からは [SoundRadar を導入](levilauncher://install/github.com/sh-ayu/SoundRadar?version=1.0.2)できます。lip を使う場合：
 
 ```bash
 lip install github.com/sh-ayu/SoundRadar

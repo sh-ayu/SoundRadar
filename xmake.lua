@@ -49,7 +49,7 @@ if has_config("with_mod") then
         add_packages("magic_enum", "nlohmann_json")
         add_rules("@levibuildscript/linkrule")
         add_rules("@levibuildscript/modpacker", {
-            modName = "SoundRadar", modFile = "SoundRadar.dll", modVersion = "1.0.1", modPlatform = "client"
+            modName = "SoundRadar", modFile = "SoundRadar.dll", modVersion = "1.0.2", modPlatform = "client"
         })
         if has_config("ll_src") then
             assert(has_config("ll_libdir"), "ll_src requires ll_libdir for the matching LeviLamina.lib")

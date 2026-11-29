@@ -90,8 +90,8 @@ struct State {
 
 State state;
 
-// Set once SoundEngine::play is hooked. From then on a level sound event that never reaches the
-// sound engine (ItemUseOn, Disappeared, Fly...) made no audible sound and is not shown.
+// True when both SoundEngine::$play overloads are hooked. While true, a level sound event that never
+// reaches the sound engine (ItemUseOn, Disappeared, Fly...) made no audible sound and is not shown.
 std::atomic<bool> namedHooksReady = false;
 
 Point3 point(Vec3 const& position) { return {position.x, position.y, position.z}; }
@@ -368,14 +368,12 @@ void dot(MinecraftUIRenderContext& context, float x, float y, float size, mce::C
     context.fillRectangle(area(x - size / 2, y - size / 2, size, size), color, alpha);
 }
 
-// Text centred on (x, y) with a drop shadow so it reads on bright and dark terrain alike.
-void drawLabel(MinecraftUIRenderContext& context, float x, float y, std::string const& value,
+// Text centred on (x, y); TextMeasureData.renderShadow adds the drop shadow for readability.
+void drawLabel(MinecraftUIRenderContext& context, float x, float y, std::string value,
                mce::Color const& color, float alpha, float scale) {
     float box = 60 * scale;
     float top = y - 4.5f * scale;
-    float shadow = std::max(0.5f, 0.7f * scale);
-    drawText(context, x - box / 2 + shadow, top + shadow, box, value, mce::Color(0u), alpha * 0.7f, scale);
-    drawText(context, x - box / 2, top, box, value, color, alpha, scale);
+    drawText(context, x - box / 2, top, box, std::move(value), color, alpha, scale);
 }
 
 // Small solid triangle pointing up (source above) or down (source below).
@@ -515,22 +513,28 @@ void drawToggle(MinecraftUIRenderContext& context, RectangleArea const& clip, bo
     float width = clip._x1 - clip._x0;
     float height = clip._y1 - clip._y0;
     float alpha = std::clamp(remaining / 0.3f, 0.f, 1.f);
+    float pillWidth = 72 * scale;
+    float pillHeight = 12 * scale;
+    float pad = std::max(8.f, pillHeight / 2 + 2);
     float cx = clip._x0 + width / 2;
-    float cy = clip._y0 + std::clamp(height / 2 + 48 * scale, 8.f, std::max(8.f, height - 8));
-    constexpr float PillWidth = 72;
-    constexpr float PillHeight = 12;
+    float cy = clip._y0 + std::clamp(height / 2 + 48 * scale, pad, std::max(pad, height - pad));
     mce::Color accent(enabled ? 0x66BB6Au : 0xEF5350u);
-    context.fillRectangle(area(cx - PillWidth / 2, cy - PillHeight / 2, PillWidth, PillHeight), mce::Color(0u),
+    context.fillRectangle(area(cx - pillWidth / 2, cy - pillHeight / 2, pillWidth, pillHeight), mce::Color(0u),
                           alpha * 0.6f);
-    context.fillRectangle(area(cx - PillWidth / 2, cy - PillHeight / 2, 2, PillHeight), accent, alpha);
-    drawLabel(context, cx - 9, cy, "SoundRadar", mce::Color(0xFFFFFFu), alpha, 0.75f);
-    drawLabel(context, cx + 24, cy, enabled ? "ON" : "OFF", accent, alpha, 0.75f);
+    context.fillRectangle(area(cx - pillWidth / 2, cy - pillHeight / 2, 2 * scale, pillHeight), accent, alpha);
+    drawLabel(context, cx - 9 * scale, cy, "SoundRadar", mce::Color(0xFFFFFFu), alpha, 0.75f * scale);
+    drawLabel(context, cx + 24 * scale, cy, enabled ? "ON" : "OFF", accent, alpha, 0.75f * scale);
 }
 
 void render(ll::event::AfterUIRenderEvent& event) {
     if (event.screenView().getScreenName() != "hud_screen") return;
     auto client = ll::service::getClientInstance();
-    if (!client || !client->isInWorldAndNotShowingAnyMenuScreens() || client->getOptions().getHideHud()) return;
+    if (!client || !client->isInWorldAndNotShowingAnyMenuScreens()) return;
+    if (client->getOptions().getHideHud()) {
+        std::lock_guard lock(state.mutex);
+        state.pending = 0;
+        return;
+    }
     auto* player = client->getLocalPlayer();
     if (!player) return;
 
@@ -593,7 +597,7 @@ class Mod {
 public:
     bool load() {
         configPath = self().getConfigDir() / "config.json";
-        reloadConfig();
+        reloadConfig(true);
         return true;
     }
 
@@ -685,11 +689,16 @@ public:
 private:
     static ll::mod::NativeMod& self() { return *ll::mod::NativeMod::current(); }
 
-    void reloadConfig() {
-        auto settings = loadConfig(self(), configPath);
-        auto colors = settings.markerColors();
+    void reloadConfig(bool initial = false) {
+        auto loaded = loadConfig(self(), configPath);
         std::error_code error;
         configModified = std::filesystem::last_write_time(configPath, error);
+        if (!loaded) {
+            if (!initial) return;
+            loaded = Config{};
+        }
+        auto settings = std::move(*loaded);
+        auto colors = settings.markerColors();
         std::lock_guard lock(state.mutex);
         if (state.config.enabled != settings.enabled) state.enabled = settings.enabled;
         if (state.config.hotkey != settings.hotkey) state.keyHeld = false;

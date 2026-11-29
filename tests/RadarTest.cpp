@@ -3,6 +3,7 @@
 #include <array>
 #include <cmath>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 
 namespace {
@@ -141,12 +142,24 @@ void configurableRingRadius() {
             "a large ring leaves space for the pulse and badge");
 }
 
+void edgeCases() {
+    constexpr float NaN = std::numeric_limits<float>::quiet_NaN();
+    Radar radar;
+    radar.add({{NaN, 0, 5}, Category::Hostile, 1, Start}, 2);
+    radar.add({{0, 0, 5}, Category::Passive, 2, Start + 500ms}, 2);
+    require(show(radar, Origin, {}, Start).empty(), "NaN sample and future timestamp are not shown");
+    require(show(radar, Origin, {}, Start + 500ms).size() == 1, "valid sample appears at its timestamp");
+    require(show(radar, {{}, NaN, 0}, {}, Start + 500ms).empty(), "NaN yaw produces no markers");
+    require(show(radar, {{}, 0, NaN}, {}, Start + 500ms).empty(), "NaN pitch produces no markers");
+}
+
 } // namespace
 
 int main() {
     constexpr std::array tests{
         cardinalDirections, elevationAndCameraPosition, verticalSources, rangeAndStrength, fadeAndExpiry,
         mergeMovingSource, keepKnownActorsAndCategoriesSeparate, capAndClear, edgeLayout, configurableRingRadius,
+        edgeCases,
     };
     std::size_t passed = 0;
     for (auto test : tests) {

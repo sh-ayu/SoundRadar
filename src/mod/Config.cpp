@@ -46,6 +46,34 @@ bool readField(Json const& data, std::string_view key, Json& value) {
     return true;
 }
 
+bool writeFileAtomic(std::filesystem::path const& path, std::string_view content) {
+    std::error_code error;
+    if (auto parent = path.parent_path(); !parent.empty()) {
+        std::filesystem::create_directories(parent, error);
+        if (error) return false;
+    }
+    auto temp = path;
+    temp += ".tmp";
+    {
+        std::ofstream out(temp, std::ios::binary | std::ios::trunc);
+        if (!out) return false;
+        out.write(content.data(), static_cast<std::streamsize>(content.size()));
+        out.flush();
+        if (!out) {
+            out.close();
+            std::filesystem::remove(temp, error);
+            return false;
+        }
+    }
+    std::filesystem::rename(temp, path, error);
+    if (error) {
+        std::error_code removeError;
+        std::filesystem::remove(temp, removeError);
+        return false;
+    }
+    return true;
+}
+
 } // namespace
 
 bool Config::shows(Category category) const {
@@ -84,19 +112,29 @@ MarkerColors Config::markerColors() const {
     return colors;
 }
 
-Config loadConfig(ll::mod::NativeMod& mod, std::filesystem::path const& path) {
+std::optional<Config> loadConfig(ll::mod::NativeMod& mod, std::filesystem::path const& path) {
     Config defaults;
     try {
         std::error_code error;
-        if (!std::filesystem::exists(path, error) && !error) {
-            if (!ll::config::saveConfig(defaults, path)) mod.getLogger().warn("Could not create SoundRadar config");
+        bool exists = std::filesystem::exists(path, error);
+        if (error) {
+            mod.getLogger().warn("Could not inspect SoundRadar config: {}", error.message());
+            return std::nullopt;
+        }
+        if (!exists) {
+            auto initial = ll::reflection::serialize<Json>(defaults).value().dump(4);
+            if (!writeFileAtomic(path, initial)) mod.getLogger().warn("Could not create SoundRadar config");
             return defaults;
         }
         std::ifstream stream(path);
+        if (!stream) {
+            mod.getLogger().warn("Could not open SoundRadar config.");
+            return std::nullopt;
+        }
         auto data = Json::parse(stream, nullptr, false, true);
         if (!data.is_object()) {
-            mod.getLogger().warn("Could not read SoundRadar config. Using defaults for this session.");
-            return defaults;
+            mod.getLogger().warn("Could not read SoundRadar config.");
+            return std::nullopt;
         }
 
         // LeviLamina's deserializer requires every field even when the stored version matches.
@@ -139,14 +177,14 @@ Config loadConfig(ll::mod::NativeMod& mod, std::filesystem::path const& path) {
         if (!futureVersion && (needsSave || normalized != merged)) {
             // Keep settings unknown to this build when supplementing known fields.
             data.update(normalized);
-            if (!ll::file_utils::writeFile(path, data.dump(4))) {
+            if (!writeFileAtomic(path, data.dump(4))) {
                 mod.getLogger().warn("Could not save migrated SoundRadar config");
             }
         }
         return config;
     } catch (std::exception const& error) {
         mod.getLogger().warn("Could not load SoundRadar config: {}", error.what());
-        return defaults;
+        return std::nullopt;
     }
 }
 

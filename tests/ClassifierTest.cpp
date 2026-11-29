@@ -180,6 +180,7 @@ int main() {
     eventCase("TridentThrow", "TridentThrow", Category::Projectile);
     eventCase("CrossbowShoot", "CrossbowShoot", Category::Projectile);
     eventCase("CrossbowLoadingStart", "CrossbowLoadingStart", Category::Projectile);
+    eventCase("Bow", "Bow", Category::Projectile);
     eventCase("Bow hit", "BowHit", Category::Projectile);
     eventCase("Shoot", "Shoot", Category::Projectile);
     eventCase("WindChargeBurst", "WindChargeBurst", Category::Projectile);
@@ -198,6 +199,7 @@ int main() {
     // Block
     // =====================================================================
     eventCase("Break", "Break", Category::Block);
+    eventCase("AbsorbBlock", "AbsorbBlock", Category::Block);
     eventCase("Place", "Place", Category::Block);
     eventCase("DoorOpen", "DoorOpen", Category::Block);
     eventCase("DoorClose", "DoorClose", Category::Block);
@@ -222,6 +224,8 @@ int main() {
     nameCase("block.chest.open", "block.chest.open", Category::Block);
     nameCase("random.anvil_use", "random.anvil_use", Category::Block);
     nameCase("scrape", "scrape", Category::Block);
+    nameCase("lodestone_compass.link_compass_to_lodestone", "lodestone_compass.link_compass_to_lodestone", Category::Block);
+    nameCase("beacon.activate", "beacon.activate", Category::Block);
     checkCategory("zombie breaks a door", SoundSource{"DoorOpen", {}, "minecraft:zombie", false}, Category::Block);
     checkCategory("villager opens door", SoundSource{"DoorOpen", {}, "minecraft:villager", false}, Category::Block);
 
@@ -229,6 +233,7 @@ int main() {
     // Footstep
     // =====================================================================
     eventCase("Step", "Step", Category::Footstep);
+    eventCase("Fall", "Fall", Category::Footstep);
     eventCase("Land", "Land", Category::Footstep);
     eventCase("StepBaby", "StepBaby", Category::Footstep);
     eventCase("Gallop", "Gallop", Category::Footstep);
@@ -249,6 +254,7 @@ int main() {
     // Ambient
     // =====================================================================
     eventCase("AmbientCave", "AmbientCave", Category::Ambient);
+    eventCase("Activate", "Activate", Category::Ambient);
     eventCase("Thunder", "Thunder", Category::Ambient);
     eventCase("LavaPop", "LavaPop", Category::Ambient);
     eventCase("Portal", "Portal", Category::Ambient);
@@ -266,6 +272,7 @@ int main() {
     nameCase("fire.fire", "fire.fire", Category::Ambient);
     nameCase("bubble.pop", "bubble.pop", Category::Ambient);
     nameCase("bloom.sculk_catalyst", "bloom.sculk_catalyst", Category::Ambient);
+    nameCase("beacon.power", "beacon.power", Category::Ambient);
 
     // =====================================================================
     // Other
@@ -283,6 +290,7 @@ int main() {
     // Ignore
     // =====================================================================
     eventCase("UICartographyTableUse", "UICartographyTableUse", Category::Ignore);
+    eventCase("Deny", "Deny", Category::Ignore);
     eventCase("RecordCat", "RecordCat", Category::Ignore);
     eventCase("RecordNull", "RecordNull", Category::Ignore);
     nameCase("ui.reject", "ui.reject", Category::Ignore);
@@ -299,6 +307,8 @@ int main() {
     nameCase("item pickup pop", "random.pop", Category::Other);
     nameCase("camera.take_picture", "camera.take_picture", Category::Ignore);
     nameCase("sign.dye.use", "sign.dye.use", Category::Ignore);
+    nameCase("game.player.die", "game.player.die", Category::Ignore);
+    nameCase("lodestone_compass.other", "lodestone_compass.other", Category::Ignore);
 
     // =====================================================================
     // Priority between conflicting signals

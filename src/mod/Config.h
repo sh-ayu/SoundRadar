@@ -4,6 +4,7 @@
 
 #include <array>
 #include <filesystem>
+#include <optional>
 #include <string>
 
 namespace ll::mod {
@@ -56,6 +57,6 @@ private:
     static std::string defaultColor(Category category);
 };
 
-Config loadConfig(ll::mod::NativeMod& mod, std::filesystem::path const& path);
+std::optional<Config> loadConfig(ll::mod::NativeMod& mod, std::filesystem::path const& path);
 
 } // namespace sound_radar
