@@ -273,7 +273,6 @@ int main() {
     eventCase("Drink", "Drink", Category::Other);
     eventCase("Eat", "Eat", Category::Other);
     eventCase("EquipChain", "EquipChain", Category::Other);
-    eventCase("LevelUp", "LevelUp", Category::Other);
     nameCase("random.eat", "random.eat", Category::Other);
     nameCase("armor.equip_iron", "armor.equip_iron", Category::Other);
     nameCase("mob.mymob.say", "mob.mymob.say", Category::Other);
@@ -292,6 +291,12 @@ int main() {
     nameCase("record.cat", "record.cat", Category::Ignore);
     nameCase("hud.bubble.pop", "hud.bubble.pop", Category::Ignore);
     nameCase("random.toast", "random.toast", Category::Ignore);
+    nameCase("experience pickup", "random.orb", Category::Ignore);
+    nameCase("level-up sound", "random.levelup", Category::Ignore);
+    eventCase("level-up event without a name", "LevelUp", Category::Ignore);
+    checkCategory("experience pickup attributed to player",
+                  SoundSource{"Pop", "random.orb", "minecraft:player", true}, Category::Ignore);
+    nameCase("item pickup pop", "random.pop", Category::Other);
     nameCase("camera.take_picture", "camera.take_picture", Category::Ignore);
     nameCase("sign.dye.use", "sign.dye.use", Category::Ignore);
 

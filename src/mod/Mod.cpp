@@ -33,7 +33,6 @@
 #include <atomic>
 #include <array>
 #include <cmath>
-#include <cstring>
 #include <mutex>
 #include <numbers>
 #include <optional>
@@ -254,10 +253,6 @@ private:
     bool previous;
 };
 
-std::uintptr_t namedSoundTarget = 0;
-std::uintptr_t namedOptionsTarget = 0;
-std::uintptr_t uiSoundTarget = 0;
-
 LL_TYPE_INSTANCE_HOOK(PlayLevelSound, ll::memory::HookPriority::Normal, Level, &Level::$playSound, void,
                       LevelEvent event, Vec3 const& pos, int data, ActorSoundIdentifier const& identifier, bool global) {
     playLevel(*this, event, pos, &identifier, nullptr, {}, [&] { origin(event, pos, data, identifier, global); });
@@ -292,9 +287,13 @@ LL_TYPE_INSTANCE_HOOK(PlaySyncedActorSound, ll::memory::HookPriority::Normal, Ac
 
 // The Windows x64 ABI passes these nontrivial by-value arguments indirectly.
 // Forward the original storage to the engine, which owns parameter destruction.
+using NamedPlay = uint64 (SoundEngine::*)(
+    std::string const&, Vec3 const&, float, float, std::optional<ServerSoundHandle>);
+using OptionsPlay = uint64 (SoundEngine::*)(PlaySoundOptions);
 static_assert(sizeof(std::optional<ServerSoundHandle>) > sizeof(std::uintptr_t));
 static_assert(sizeof(PlaySoundOptions) > sizeof(std::uintptr_t));
-LL_TYPE_INSTANCE_HOOK(PlayNamedSound, ll::memory::HookPriority::Normal, SoundEngine, namedSoundTarget, uint64,
+LL_TYPE_INSTANCE_HOOK(PlayNamedSound, ll::memory::HookPriority::Normal, SoundEngine,
+                      ll::memory::unchecked(static_cast<NamedPlay>(&SoundEngine::$play)), uint64,
                       std::string const& name, Vec3 const& pos, float volume, float pitch,
                       std::optional<ServerSoundHandle>& handle) {
     if (playingNamed) return origin(name, pos, volume, pitch, handle);
@@ -303,7 +302,8 @@ LL_TYPE_INSTANCE_HOOK(PlayNamedSound, ll::memory::HookPriority::Normal, SoundEng
     return origin(name, pos, volume, pitch, handle);
 }
 
-LL_TYPE_INSTANCE_HOOK(PlayNamedSoundOptions, ll::memory::HookPriority::Normal, SoundEngine, namedOptionsTarget, uint64,
+LL_TYPE_INSTANCE_HOOK(PlayNamedSoundOptions, ll::memory::HookPriority::Normal, SoundEngine,
+                      ll::memory::unchecked(static_cast<OptionsPlay>(&SoundEngine::$play)), uint64,
                       PlaySoundOptions& options) {
     if (playingNamed) return origin(options);
     NamedSoundScope scope;
@@ -311,30 +311,10 @@ LL_TYPE_INSTANCE_HOOK(PlayNamedSoundOptions, ll::memory::HookPriority::Normal, S
     return origin(options);
 }
 
-LL_TYPE_INSTANCE_HOOK(PlayUiSound, ll::memory::HookPriority::Normal, SoundEngine, uiSoundTarget, uint64,
+LL_TYPE_INSTANCE_HOOK(PlayUiSound, ll::memory::HookPriority::Normal, SoundEngine, &SoundEngine::$playUI, uint64,
                       std::string const& name, float volume, float pitch) {
     NamedSoundScope scope;
     return origin(name, volume, pitch);
-}
-
-template <class Method>
-std::uintptr_t virtualTarget(SoundEngine const& engine, Method method) {
-    auto slot = ll::memory::getVtableIndex(method);
-    if (!slot) {
-        // clang-cl emits the short-displacement form for these slots.
-        auto const* code = static_cast<unsigned char const*>(ll::memory::toFuncPtr(method));
-        constexpr unsigned char load[]{0x48, 0x8b, 0x01, 0x48, 0x8b, 0x40};
-        constexpr unsigned char jump[]{0x48, 0xff, 0xe0};
-        if (code && std::memcmp(code, load, sizeof(load)) == 0
-            && code[sizeof(load)] < 0x80 && code[sizeof(load)] % sizeof(void*) == 0
-            && std::memcmp(code + sizeof(load) + 1, jump, sizeof(jump)) == 0) {
-            slot = code[sizeof(load)] / sizeof(void*);
-        }
-    }
-    if (!slot) return 0;
-    std::uintptr_t const* table = nullptr;
-    std::memcpy(&table, static_cast<void const*>(&engine), sizeof(table));
-    return table ? table[*slot] : 0;
 }
 
 CameraView cameraView(ClientInstance& client, LocalPlayer const& player) {
@@ -626,6 +606,13 @@ public:
             disable();
             return false;
         }
+        bool named = PlayNamedSound::hook() == 0;
+        bool options = PlayNamedSoundOptions::hook() == 0;
+        if (!named) self().getLogger().warn("Could not hook SoundEngine::$play by name and position");
+        if (!options) self().getLogger().warn("Could not hook SoundEngine::$play with options");
+        namedHooksReady.store(named && options, std::memory_order_relaxed);
+        if (PlayUiSound::hook() != 0) self().getLogger().warn("Could not hook SoundEngine::$playUI for UI filtering");
+
         tick = bus.emplaceListener<ll::event::ClientLevelTickEvent>([this](auto& event) {
             auto client = ll::service::getClientInstance();
             Listener listener;
@@ -647,7 +634,6 @@ public:
                 }
                 state.listener = listener;
             }
-            if (client && listener.level) installNamedHooks(*client);
             auto now = Clock::now();
             if (now >= nextConfigCheck) {
                 nextConfigCheck = now + 1s;
@@ -689,45 +675,15 @@ public:
         PlayDimensionSound::unhook();
         PlayActorSound::unhook();
         PlaySyncedActorSound::unhook();
-        {
-            std::lock_guard lock(namedHooksMutex);
-            PlayNamedSound::unhook();
-            PlayNamedSoundOptions::unhook();
-            PlayUiSound::unhook();
-            namedHooksAttempted = false;
-        }
+        PlayNamedSound::unhook();
+        PlayNamedSoundOptions::unhook();
+        PlayUiSound::unhook();
+        namedHooksReady.store(false, std::memory_order_relaxed);
         return true;
     }
 
 private:
     static ll::mod::NativeMod& self() { return *ll::mod::NativeMod::current(); }
-
-    void installNamedHooks(ClientInstance& client) {
-        std::lock_guard lock(namedHooksMutex);
-        if (namedHooksAttempted) return;
-        {
-            std::lock_guard stateLock(state.mutex);
-            if (!state.active) return;
-        }
-        namedHooksAttempted = true;
-
-        // These virtual methods have no 26.60.9 prelink exports. Resolve the
-        // concrete implementation via its vtable once the client owns an engine.
-        auto const& engine = *client.getSoundEngine();
-        using NamedPlay = uint64 (SoundEngine::*)(
-            std::string const&, Vec3 const&, float, float, std::optional<ServerSoundHandle>);
-        using OptionsPlay = uint64 (SoundEngine::*)(PlaySoundOptions);
-        namedSoundTarget = virtualTarget(engine, static_cast<NamedPlay>(&SoundEngine::play));
-        namedOptionsTarget = virtualTarget(engine, static_cast<OptionsPlay>(&SoundEngine::play));
-        uiSoundTarget = virtualTarget(engine, &SoundEngine::playUI);
-        bool named = namedSoundTarget && PlayNamedSound::hook() == 0;
-        bool options = namedOptionsTarget && PlayNamedSoundOptions::hook() == 0;
-        if (!named) self().getLogger().warn("Could not hook SoundEngine::play by name and position");
-        if (!options) self().getLogger().warn("Could not hook SoundEngine::play with options");
-        namedHooksReady = named && options;
-        if (!uiSoundTarget || PlayUiSound::hook() != 0)
-            self().getLogger().warn("Could not hook SoundEngine::playUI for UI filtering");
-    }
 
     void reloadConfig() {
         auto settings = loadConfig(self(), configPath);
@@ -746,8 +702,6 @@ private:
     std::filesystem::file_time_type configModified{};
     Clock::time_point nextConfigCheck{};
     ll::event::ListenerPtr tick, exit, hud, key;
-    std::mutex namedHooksMutex;
-    bool namedHooksAttempted = false;
 };
 
 Mod mod;

@@ -248,7 +248,6 @@ constexpr std::array kEventRules{
     EventRule{"LeadLeash"sv, kOther},
     EventRule{"LeadUnleash"sv, kOther},
     EventRule{"LecternBookPlace"sv, kBlock},
-    EventRule{"LevelUp"sv, kOther},
     EventRule{"LeverClick"sv, kBlock},
     EventRule{"LinkCompassToLodestone"sv, kBlock},
     EventRule{"LoomUse"sv, kBlock},
@@ -799,9 +798,7 @@ constexpr std::array kNameRules{
     NameRule{"random.fuse"sv, kExplosion},
     NameRule{"random.glass"sv, kBlock},
     NameRule{"random.hurt"sv, kOther},
-    NameRule{"random.levelup"sv, kOther},
     NameRule{"random.lever_click"sv, kBlock},
-    NameRule{"random.orb"sv, kOther},
     NameRule{"random.pop"sv, kOther},
     NameRule{"random.pop2"sv, kOther},
     NameRule{"random.potion.brewed"sv, kOther},
@@ -1164,6 +1161,11 @@ constexpr Category categorize(EventRule const* rule) noexcept {
 } // namespace
 
 Category classify(SoundSource const& src) {
+    // Experience feedback can arrive as a named sound or as a legacy level-up event.
+    if (src.soundName == "random.orb"sv || src.soundName == "random.levelup"sv || src.levelSoundEvent == "LevelUp"sv) {
+        return kIgnore;
+    }
+
     const EventRule* eventRule = src.levelSoundEvent.empty() ? nullptr : binaryFindName(kEventRules, src.levelSoundEvent);
     const Category eventCategory = categorize(eventRule);
     const bool playerActor = src.actorIsPlayer || src.actorTypeId == "minecraft:player"sv;

@@ -1,6 +1,6 @@
 # Third-party notices
 
-- [LeviLamina](https://github.com/LiteLDev/LeviLamina/tree/v26.60.9), copyright LeviMC. SoundRadar uses its SDK and loads the separately installed runtime (LeviLamina Client 26.60.9). The open-source parts are subject to the [GNU LGPL v3](https://github.com/LiteLDev/LeviLamina/blob/main/LICENSE) and the accompanying GNU GPL v3; see the LeviLamina repository for the full texts.
+- [LeviLamina](https://github.com/LiteLDev/LeviLamina/tree/v26.60.10), copyright LeviMC. SoundRadar uses its SDK and loads the separately installed runtime (LeviLamina Client 26.60.10). The open-source parts are subject to the [GNU LGPL v3](https://github.com/LiteLDev/LeviLamina/blob/main/LICENSE) and the accompanying GNU GPL v3; see the LeviLamina repository for the full texts.
 - [fmt](https://github.com/fmtlib/fmt), linked through LeviLamina. Distributed under its own MIT-style license as bundled with LeviLamina.
 - [nlohmann/json](https://github.com/nlohmann/json) 3.12.0, used through LeviLamina's config and reflection APIs to read and write `config.json`. MIT License.
 - [magic_enum](https://github.com/Neargye/magic_enum) 0.9.7, used to turn `LevelSoundEvent` values into names for the classifier. MIT License.

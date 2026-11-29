@@ -2,6 +2,16 @@
 
 All notable changes to **SoundRadar for LeviLamina** are documented in this file.
 
+## [1.0.1] - 2026-11-29
+
+- Ignore experience pickup and level-up sounds in the radar HUD.
+- Hook the sound engine through the symbols exposed in LeviLamina Client 26.60.10, now required for this release.
+
+### 日本語
+
+- 経験値取得音とレベルアップ音をレーダー表示から除外しました。
+- LeviLamina Client 26.60.10 で公開された音声シンボルを直接使用します。この版の導入には 26.60.10 が必要です。
+
 ## [1.0.0] - 2026-11-28
 
 First public release for **Minecraft: Bedrock Edition 1.26.60.5 / LeviLamina Client 26.60.9** (Windows x64).

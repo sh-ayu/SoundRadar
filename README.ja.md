@@ -43,9 +43,9 @@
 
 ## 導入方法
 
-本リリースは Windows x64 の **Minecraft Bedrock 1.26.60.5** と **LeviLamina Client 26.60.9** を対象としています。
+本リリースは Windows x64 の **Minecraft Bedrock 1.26.60.5** と **LeviLamina Client 26.60.10** を対象としています。
 
-LeviLauncher からは [SoundRadar を導入](levilauncher://install/github.com/sh-ayu/SoundRadar?version=1.0.0)できます。lip を使う場合：
+LeviLauncher からは [SoundRadar を導入](levilauncher://install/github.com/sh-ayu/SoundRadar?version=1.0.1)できます。lip を使う場合：
 
 ```bash
 lip install github.com/sh-ayu/SoundRadar
@@ -118,7 +118,7 @@ lip install github.com/sh-ayu/SoundRadar
 ## 対応環境
 
 - **Minecraft: Bedrock Edition**: `1.26.60.5` (Windows x64)
-- **LeviLamina Client**: `26.60.x`（`26.60.9` クライアント SDK でビルド）
+- **LeviLamina Client SDK**: `26.60.10`。このソースからのビルドは同版で公開された音声エンジンのシンボルを使用します。
 - **マルチプレイ**: サーバーが音を送る限り、サーバーや Realms でも動作します。何も送信しません。
 - **他のクライアント Mod**: サウンドと HUD のエントリポイント以外に共有するフックはありません。F8 は ModMenuBE 用に予約されているため、切替キーの既定は F10 です。
 

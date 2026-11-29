@@ -15,7 +15,7 @@ option_end()
 
 option("ll_src")
     set_showmenu(true)
-    set_description("Local LeviLamina 26.60.9 source tree, used with ll_libdir")
+    set_description("Local LeviLamina 26.60.10 source tree, used with ll_libdir")
 option_end()
 
 option("ll_libdir")
@@ -30,9 +30,9 @@ if has_config("with_mod") then
         add_requires("leveldb 1.23", "type_safe v0.2.4", "pcg_cpp v1.0.0", "pfr 2.1.1")
         add_requires("symbolprovider v1.3.0", "parallel-hashmap v2.0.0", "concurrentqueue v1.0.4")
         add_requires("stb 2025.03.14", "ctre 3.8.1", "demangler v17.0.7", "rapidjson 2025.02.05")
-        add_requires("bedrockdata v26.60.5-client.17", "prelink")
+        add_requires("bedrockdata v26.60.5-client.18", "prelink")
     else
-        add_requires("levilamina 26.60.9", {configs = {target_type = "client"}})
+        add_requires("levilamina 26.60.10", {configs = {target_type = "client"}})
     end
 
     target("SoundRadar")
@@ -49,7 +49,7 @@ if has_config("with_mod") then
         add_packages("magic_enum", "nlohmann_json")
         add_rules("@levibuildscript/linkrule")
         add_rules("@levibuildscript/modpacker", {
-            modName = "SoundRadar", modFile = "SoundRadar.dll", modVersion = "1.0.0", modPlatform = "client"
+            modName = "SoundRadar", modFile = "SoundRadar.dll", modVersion = "1.0.1", modPlatform = "client"
         })
         if has_config("ll_src") then
             assert(has_config("ll_libdir"), "ll_src requires ll_libdir for the matching LeviLamina.lib")

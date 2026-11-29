@@ -43,9 +43,9 @@ Sound names are classified from real data. `LevelSoundEvent` names come from the
 
 ## Installation
 
-This release targets **Minecraft Bedrock for Windows x64 1.26.60.5** with **LeviLamina Client 26.60.9**.
+This release targets **Minecraft Bedrock for Windows x64 1.26.60.5** with **LeviLamina Client 26.60.10**.
 
-In LeviLauncher, use [Install SoundRadar](levilauncher://install/github.com/sh-ayu/SoundRadar?version=1.0.0). With lip:
+In LeviLauncher, use [Install SoundRadar](levilauncher://install/github.com/sh-ayu/SoundRadar?version=1.0.1). With lip:
 
 ```bash
 lip install github.com/sh-ayu/SoundRadar
@@ -118,7 +118,7 @@ SoundRadar creates `mods/SoundRadar/config/config.json` on first run. The file i
 ## Compatibility
 
 - **Minecraft: Bedrock Edition**: `1.26.60.5` (Windows x64)
-- **LeviLamina Client**: `26.60.x` (built against the `26.60.9` client SDK)
+- **LeviLamina Client SDK**: `26.60.10`. Builds from this source use the sound engine exports introduced in that version.
 - **Multiplayer**: works on servers and Realms as long as they send sounds; nothing is transmitted.
 - **Other client mods**: no game hooks are shared beyond the sound and HUD entry points; ModMenuBE can edit `config.json`. F8 is reserved for ModMenuBE, so the toggle defaults to F10.
 
