@@ -789,22 +789,27 @@ public:
     bool enable() {
         auto& bus = ll::event::EventBus::getInstance();
         auto owner = ll::mod::NativeMod::current();
-        if (PlayLevelSound::hook() != 0 || PlayRegionSound::hook() != 0 || PlayDimensionSound::hook() != 0
-            || PlayActorSound::hook() != 0 || PlaySyncedActorSound::hook() != 0) {
+        bool level = install<PlayLevelSound>("Level::playSound (block position)")
+                   & install<PlayRegionSound>("Level::playSound (region)")
+                   & install<PlayDimensionSound>("Level::playSound (dimension)")
+                   & install<PlayActorSound>("Actor::playSound")
+                   & install<PlaySyncedActorSound>("Actor::playSynchronizedSound");
+        if (!level) {
             self().getLogger().error("Could not install the SoundRadar sound hooks");
             disable();
             return false;
         }
-        bool named = PlayNamedSound::hook() == 0;
-        bool options = PlayNamedSoundOptions::hook() == 0;
-        if (!named) self().getLogger().warn("Could not hook SoundEngine::$play by name and position");
-        if (!options) self().getLogger().warn("Could not hook SoundEngine::$play with options");
+        bool named = install<PlayNamedSound>("SoundEngine::play (name and position)");
+        bool options = install<PlayNamedSoundOptions>("SoundEngine::play (options)");
         namedHooksReady.store(named && options, std::memory_order_relaxed);
-        if (PlayUiSound::hook() != 0) self().getLogger().warn("Could not hook SoundEngine::$playUI for UI filtering");
-        if (OwnUseItem::hook() != 0 || OwnBuildBlock::hook() != 0 || OwnStartDestroy::hook() != 0 || OwnContinueDestroy::hook() != 0
-            || OwnDestroyBlock::hook() != 0) {
-            self().getLogger().warn("Could not hook GameMode; own block sounds may show");
+        if (!install<PlayUiSound>("SoundEngine::playUI")) {
+            self().getLogger().warn("UI sounds may show on the radar");
         }
+        bool gameMode = install<OwnUseItem>("GameMode::useItem") & install<OwnBuildBlock>("GameMode::buildBlock")
+                      & install<OwnStartDestroy>("GameMode::startDestroyBlock")
+                      & install<OwnContinueDestroy>("GameMode::continueDestroyBlock")
+                      & install<OwnDestroyBlock>("GameMode::destroyBlock");
+        if (!gameMode) self().getLogger().warn("Own block and throw sounds may show on the radar");
 
         tick = bus.emplaceListener<ll::event::ClientLevelTickEvent>([this](auto& event) {
             auto client = ll::service::getClientInstance();
@@ -866,19 +871,9 @@ public:
         if (exit) bus.removeListener<ll::event::ClientExitLevelEvent>(std::exchange(exit, {}));
         if (hud) bus.removeListener<ll::event::AfterUIRenderEvent>(std::exchange(hud, {}));
         if (key) bus.removeListener<ll::event::KeyInputEvent>(std::exchange(key, {}));
-        PlayLevelSound::unhook();
-        PlayRegionSound::unhook();
-        PlayDimensionSound::unhook();
-        PlayActorSound::unhook();
-        PlaySyncedActorSound::unhook();
-        PlayNamedSound::unhook();
-        PlayNamedSoundOptions::unhook();
-        PlayUiSound::unhook();
-        OwnUseItem::unhook();
-        OwnBuildBlock::unhook();
-        OwnStartDestroy::unhook();
-        OwnContinueDestroy::unhook();
-        OwnDestroyBlock::unhook();
+        // Only remove hooks this mod actually installed; a failed enable() stops part-way.
+        for (auto* unhook : installedHooks) unhook();
+        installedHooks.clear();
         namedHooksReady.store(false, std::memory_order_relaxed);
         return true;
     }
@@ -886,13 +881,37 @@ public:
 private:
     static ll::mod::NativeMod& self() { return *ll::mod::NativeMod::current(); }
 
+    // Installs one hook, records it for disable() and names it in the log when it fails.
+    template <class Hook>
+    bool install(char const* name) {
+        if (Hook::hook() != 0) {
+            self().getLogger().warn("Could not hook {}", name);
+            return false;
+        }
+        installedHooks.push_back(+[] { Hook::unhook(); });
+        return true;
+    }
+
+    // A failed read (for example while an editor is still writing) is retried on the next checks while the
+    // file keeps the same timestamp; after a few failures that version is skipped until the file changes,
+    // so a broken file does not repeat the warning every second.
+    static constexpr int ConfigRetries = 3;
+
     void reloadConfig(bool initial = false) {
-        auto loaded = loadConfig(self(), configPath);
         std::error_code error;
-        configModified = std::filesystem::last_write_time(configPath, error);
+        auto modified = std::filesystem::last_write_time(configPath, error);
+        auto loaded = loadConfig(self(), configPath);
         if (!loaded) {
+            if (!error && ++configFailures >= ConfigRetries) {
+                configModified = modified;
+                configFailures = 0;
+            }
             if (!initial) return;
             loaded = Config{};
+        } else {
+            configFailures = 0;
+            // Re-read the timestamp: loading can write a migrated config.
+            configModified = std::filesystem::last_write_time(configPath, error);
         }
         auto settings = std::move(*loaded);
         auto colors = settings.markerColors();
@@ -938,6 +957,8 @@ private:
     std::unordered_map<std::int64_t, TrackedProjectile> ownProjectiles;
     std::filesystem::path configPath;
     std::filesystem::file_time_type configModified{};
+    int configFailures = 0;
+    std::vector<void (*)()> installedHooks;
     Clock::time_point nextConfigCheck{};
     ll::event::ListenerPtr tick, exit, hud, key;
 };

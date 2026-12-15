@@ -10,6 +10,8 @@ All notable changes to **SoundRadar for LeviLamina** are documented in this file
 - Fix migration of `config.json`: new settings were not written back because the file was still open while being replaced (Windows). Defaults were still used in memory.
 - Reduce HUD draw calls by about two thirds (fixed 36-dot guide ring, sparser arc dots, fewer badge strips, single-pass elevation marks). The UI render cost was measured at about 7 ms per frame.
 - Draw all HUD rectangles as one mesh per frame instead of one draw per rectangle.
+- Retry a config file that failed to load (for example while an editor is still saving) instead of waiting for the next change; give up on that version after three tries.
+- Remove only the hooks that were installed when enabling fails part-way, and log the name of each hook that could not be installed.
 
 ### 日本語
 
@@ -19,6 +21,8 @@ All notable changes to **SoundRadar for LeviLamina** are documented in this file
 - `config.json` に新しい設定項目が書き足されない不具合を修正しました（Windows で、読み込み中のファイルを置き換えようとして失敗していました）。メモリ上では既定値が使われていました。
 - HUD の描画命令を約3分の2減らしました（ガイドリングを36点に固定、弧の点の間隔を拡大、バッジの帯を削減、上下の三角の影を廃止）。UI 描画の計測で1フレーム約7 msかかっていたためです。
 - HUD の四角形を、1つずつ描くのをやめて1フレーム1回の描画にまとめました。
+- 設定ファイルの読み込みに失敗したとき（エディタの保存途中など）、次の変更を待たずに読み直すようにしました。同じ内容で3回失敗したらあきらめます。
+- 有効化の途中でフックの取り付けに失敗したとき、取り付けたフックだけを外すようにしました。取り付けられなかったフックの名前をログに出します。
 
 ## [1.0.3] - 2026-11-29
 
