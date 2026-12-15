@@ -222,6 +222,13 @@
                 }
               },
               {
+                "key": "hideRain",
+                "label": {
+                  "en_US": "Hide rain sounds",
+                  "ja_JP": "雨の音を表示しない"
+                }
+              },
+              {
                 "key": "other",
                 "label": {
                   "en_US": "Other sounds",

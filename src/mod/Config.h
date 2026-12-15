@@ -27,6 +27,7 @@ struct Config {
     bool block = true;
     bool footstep = true;
     bool ambient = true;
+    bool hideRain = true; // rain falls everywhere around the player, so it is hidden by default
     bool other = true;
     float range = RadarSettings{}.range;
     int maxIndicators = static_cast<int>(RadarSettings{}.maxIndicators);

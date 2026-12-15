@@ -70,6 +70,7 @@ lip install github.com/sh-ayu/SoundRadar
   "block": true,
   "footstep": true,
   "ambient": true,
+  "hideRain": true,
   "other": true,
   "range": 24,
   "maxIndicators": 12,
@@ -106,6 +107,7 @@ lip install github.com/sh-ayu/SoundRadar
 | `block` | `true` | ブロック、ドア、チェストの音を表示します。 |
 | `footstep` | `true` | 足音と着地音を表示します。 |
 | `ambient` | `true` | 雨、雷、洞窟、水、ポータルの音を表示します。 |
+| `hideRain` | `true` | 雨の音を表示しません。雨の間はプレイヤーの周り全体から鳴るためです。`false` にすると `ambient` として表示します。 |
 | `other` | `true` | 分類できない音を表示します。 |
 
 ## 公平性とサーバールール

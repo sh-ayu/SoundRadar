@@ -70,6 +70,7 @@ SoundRadar creates `mods/SoundRadar/config/config.json` on first run. The file i
   "block": true,
   "footstep": true,
   "ambient": true,
+  "hideRain": true,
   "other": true,
   "range": 24,
   "maxIndicators": 12,
@@ -106,6 +107,7 @@ SoundRadar creates `mods/SoundRadar/config/config.json` on first run. The file i
 | `block` | `true` | Show block, door and container sounds. |
 | `footstep` | `true` | Show footsteps and landings. |
 | `ambient` | `true` | Show rain, thunder, cave, water and portal sounds. |
+| `hideRain` | `true` | Hide rain sounds, which come from all around the player while it rains. Set `false` to show them as `ambient`. |
 | `other` | `true` | Show everything that has no better category. |
 
 ## Fairness and server rules

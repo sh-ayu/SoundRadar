@@ -2,6 +2,24 @@
 
 All notable changes to **SoundRadar for LeviLamina** are documented in this file.
 
+## [Unreleased]
+
+- Add `hideRain` (default `true`): rain sounds are no longer shown, because they come from all around the player while it rains.
+- Hide sounds of the local player's own block placing and mining, even when they arrive after the crosshair has moved (jump bridging).
+- Hide impacts of the local player's own throws such as wind charges, matched along the throw direction and by tracking the projectile.
+- Fix migration of `config.json`: new settings were not written back because the file was still open while being replaced (Windows). Defaults were still used in memory.
+- Reduce HUD draw calls by about two thirds (fixed 36-dot guide ring, sparser arc dots, fewer badge strips, single-pass elevation marks). The UI render cost was measured at about 7 ms per frame.
+- Draw all HUD rectangles as one mesh per frame instead of one draw per rectangle.
+
+### 日本語
+
+- `hideRain`（既定 `true`）を追加し、雨の音を表示しないようにしました。雨の間はプレイヤーの周り全体から鳴るためです。
+- 自分のブロック設置・採掘の音を、視点が移った後に届いた場合（ジャンプブリッジなど）も表示しないようにしました。
+- ウィンドチャージなど自分が投げた物の着弾音を、投げた方向と投擲物の追跡で判定して表示しないようにしました。
+- `config.json` に新しい設定項目が書き足されない不具合を修正しました（Windows で、読み込み中のファイルを置き換えようとして失敗していました）。メモリ上では既定値が使われていました。
+- HUD の描画命令を約3分の2減らしました（ガイドリングを36点に固定、弧の点の間隔を拡大、バッジの帯を削減、上下の三角の影を廃止）。UI 描画の計測で1フレーム約7 msかかっていたためです。
+- HUD の四角形を、1つずつ描くのをやめて1フレーム1回の描画にまとめました。
+
 ## [1.0.3] - 2026-11-29
 
 - Accept whole-number floats such as `121.0` for integer settings in `config.json`. Previously such values were rejected and the setting fell back to its default.

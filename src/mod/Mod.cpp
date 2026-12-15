@@ -12,6 +12,14 @@
 #include <magic_enum/magic_enum.hpp>
 #include <mc/client/game/ClientInstance.h>
 #include <mc/client/gui/CaretMeasureData.h>
+#include <mc/client/gui/ScreenRenderer.h>
+#include <mc/client/gui/screens/ScreenContext.h>
+#include <mc/client/renderer/Tessellator.h>
+#include <mc/client/renderer/screen/MinecraftUIRenderContext.h>
+#include <mc/common/client/renderer/helpers/MeshHelpers.h>
+#include <mc/deps/minecraft_renderer/renderer/MaterialPtr.h>
+#include <mc/deps/minecraft_renderer/resources/OffscreenCaptureDescription.h>
+#include <mc/deps/renderer/ShaderColor.h>
 #include <mc/client/gui/TextMeasureData.h>
 #include <mc/client/options/IOptionRegistry.h>
 #include <mc/client/player/LocalPlayer.h>
@@ -28,9 +36,12 @@
 #include <mc/world/level/Level.h>
 
 #include <mc/world/phys/HitResult.h>
+#include <mc/world/gamemode/GameMode.h>
 
 #include <algorithm>
 #include <atomic>
+#include <unordered_map>
+#include <vector>
 #include <array>
 #include <cmath>
 #include <mutex>
@@ -64,6 +75,7 @@ struct Listener {
     Point3 localFeet;
     Point3 localHead;
     std::optional<Point3> targetBlock; // centre of the block under the crosshair
+    std::vector<Point3> ownProjectiles; // current or last-seen positions of projectiles we threw
 };
 
 struct State {
@@ -81,10 +93,23 @@ struct State {
     bool enabled = true;
     bool keyHeld = false;
 
+    // Blocks the local player just placed, broke or is mining. Their sounds can arrive late (server
+    // echo) after the crosshair has moved on, so match them by position for a short while.
+    std::vector<std::pair<Point3, Clock::time_point>> ownBlocks;
+
+    struct ThrowRay {
+        Point3 origin;
+        Point3 direction; // unit vector
+        Clock::time_point time;
+    };
+    std::vector<ThrowRay> ownThrows; // items the local player used recently (throws, wind charges)
+
     void clearSounds() {
         count = 0;
         pending = 0;
         radar.clear();
+        ownBlocks.clear();
+        ownThrows.clear();
     }
 };
 
@@ -118,6 +143,7 @@ void enqueue(Level const* level, std::optional<DimensionType> dimension, SoundSo
         || (dimension && listener.dimension != dimension) || (id && id == listener.localActorId)
         || !state.config.shows(category)) return;
     if (source.actorIsPlayer && !state.config.players) return;
+    if (state.config.hideRain && source.soundName.starts_with("ambient.weather.rain")) return;
 
     // Some local sounds arrive without an actor ID (named sounds, server echoes in local worlds) or
     // with an ID that does not match our own. Drop sounds from a box around the local player's body
@@ -132,19 +158,66 @@ void enqueue(Level const* level, std::optional<DimensionType> dimension, SoundSo
     bool maybeLocal = !id || source.actorIsPlayer || playerType || source.actorTypeId.empty();
     bool nearBody = horizontal <= 1.25f && dy >= -2.25f && dy <= listener.localHead.y - feet.y + 0.75f;
     bool dropped = category != Category::Explosion && maybeLocal && nearBody;
-    if (state.config.debug && horizontal <= 4 && std::abs(dy) <= 4) {
+    char const* reason = dropped ? "body" : "";
+    // Our own mining, placing and container use happen at the block we are looking at.
+    if (!dropped && category == Category::Block && maybeLocal && listener.targetBlock
+        && distanceSquared(*listener.targetBlock, position) <= 1.8f * 1.8f) {
+        dropped = true;
+        reason = "target";
+    }
+    if (!dropped && category == Category::Block && maybeLocal) {
+        auto now = Clock::now();
+        for (auto const& [block, time] : state.ownBlocks) {
+            if (now - time <= 1500ms && distanceSquared(block, position) <= 1.f) {
+                dropped = true;
+                reason = "action";
+                break;
+            }
+        }
+    }
+    // Our own throws (wind charges, snowballs, pearls...) land along the line we threw them. The
+    // projectile can be too fast to be sampled near its impact, so also match against that line.
+    if (!dropped && maybeLocal && (category == Category::Projectile || category == Category::Other
+                                   || category == Category::Block)) {
+        auto now = Clock::now();
+        for (auto const& throwRay : state.ownThrows) {
+            if (now - throwRay.time > 4s) continue;
+            float vx = position.x - throwRay.origin.x;
+            float vy = position.y - throwRay.origin.y;
+            float vz = position.z - throwRay.origin.z;
+            float along = vx * throwRay.direction.x + vy * throwRay.direction.y + vz * throwRay.direction.z;
+            if (along < -1.5f) continue;
+            float ax = vx - throwRay.direction.x * along;
+            float ay = vy - throwRay.direction.y * along;
+            float az = vz - throwRay.direction.z * along;
+            float off = std::sqrt(ax * ax + ay * ay + az * az);
+            if (off <= 2.5f + 0.1f * std::max(0.f, along)) {
+                dropped = true;
+                reason = "throw";
+                break;
+            }
+        }
+    }
+    // Impacts of our own arrows, wind charges, pearls... (the burst itself carries no actor).
+    if (!dropped && (category == Category::Explosion || category == Category::Projectile
+                     || category == Category::Block || category == Category::Other)) {
+        for (auto const& projectile : listener.ownProjectiles) {
+            if (distanceSquared(projectile, position) <= 3.f * 3.f) {
+                dropped = true;
+                reason = "projectile";
+                break;
+            }
+        }
+    }
+    if (state.config.debug && horizontal <= 12 && std::abs(dy) <= 6) {
         ll::mod::NativeMod::current()->getLogger().info(
-            "[debug] {} path={} event={} name={} type={} id={} local={} player={} cat={} d=({:.2f},{:.2f},{:.2f})",
-            dropped ? "DROP" : "SHOW", path == CapturePath::Level ? "level" : "named", source.levelSoundEvent,
+            "[debug] {}{} path={} event={} name={} type={} id={} local={} player={} cat={} d=({:.2f},{:.2f},{:.2f})",
+            dropped ? "DROP:" : "SHOW", reason, path == CapturePath::Level ? "level" : "named", source.levelSoundEvent,
             source.soundName, source.actorTypeId, id, listener.localActorId, source.actorIsPlayer,
             categoryKey(category), dx, dy, dz
         );
     }
     if (dropped) return;
-
-    // Our own mining, placing and container use happen at the block we are looking at.
-    if (category == Category::Block && maybeLocal && listener.targetBlock
-        && distanceSquared(*listener.targetBlock, position) <= 1.8f * 1.8f) return;
 
     auto now = Clock::now();
     for (std::size_t i = 0; i < state.count; ++i) {
@@ -317,6 +390,71 @@ LL_TYPE_INSTANCE_HOOK(PlayUiSound, ll::memory::HookPriority::Normal, SoundEngine
     return origin(name, volume, pitch);
 }
 
+Point3 blockCentre(BlockPos const& pos) {
+    return {static_cast<float>(pos.x) + 0.5f, static_cast<float>(pos.y) + 0.5f, static_cast<float>(pos.z) + 0.5f};
+}
+
+void recordOwnBlock(GameMode const& mode, BlockPos const& pos, std::optional<uchar> face) {
+    if (!mode.mPlayer.isLocalPlayer()) return; // the integrated server runs its own GameMode too
+    auto now = Clock::now();
+    std::lock_guard lock(state.mutex);
+    if (!state.active) return;
+    std::erase_if(state.ownBlocks, [&](auto const& entry) { return now - entry.second > 1500ms; });
+    state.ownBlocks.emplace_back(blockCentre(pos), now);
+    if (face && *face < 6) {
+        // A placed block goes next to the clicked face.
+        constexpr int offsets[6][3]{{0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0}};
+        auto const& o = offsets[*face];
+        state.ownBlocks.emplace_back(blockCentre(BlockPos{pos.x + o[0], pos.y + o[1], pos.z + o[2]}), now);
+    }
+    if (state.ownBlocks.size() > 64) state.ownBlocks.erase(state.ownBlocks.begin());
+}
+
+LL_TYPE_INSTANCE_HOOK(OwnUseItem, ll::memory::HookPriority::Normal, GameMode, &GameMode::$useItem, bool,
+                      ItemStack& item, HandSlot handSlot) {
+    auto& player = static_cast<Player&>(mPlayer);
+    if (player.isLocalPlayer()) {
+        auto eye = point(player.getHeadPos());
+        auto view = player.getViewVector();
+        float length = std::sqrt(view.x * view.x + view.y * view.y + view.z * view.z);
+        if (std::isfinite(length) && length > 0.001f) {
+            auto now = Clock::now();
+            std::lock_guard lock(state.mutex);
+            if (state.active) {
+                std::erase_if(state.ownThrows, [&](auto const& ray) { return now - ray.time > 4s; });
+                state.ownThrows.push_back({eye, {view.x / length, view.y / length, view.z / length}, now});
+                if (state.ownThrows.size() > 16) state.ownThrows.erase(state.ownThrows.begin());
+            }
+        }
+    }
+    return origin(item, handSlot);
+}
+
+LL_TYPE_INSTANCE_HOOK(OwnBuildBlock, ll::memory::HookPriority::Normal, GameMode, &GameMode::$buildBlock, bool,
+                      BlockPos const& pos, uchar face, HandSlot handSlot, bool const isSimTick) {
+    recordOwnBlock(*this, pos, face);
+    return origin(pos, face, handSlot, isSimTick);
+}
+
+LL_TYPE_INSTANCE_HOOK(OwnStartDestroy, ll::memory::HookPriority::Normal, GameMode, &GameMode::$startDestroyBlock,
+                      bool, BlockPos const& pos, uchar face, bool& hasDestroyedBlock) {
+    recordOwnBlock(*this, pos, std::nullopt);
+    return origin(pos, face, hasDestroyedBlock);
+}
+
+LL_TYPE_INSTANCE_HOOK(OwnContinueDestroy, ll::memory::HookPriority::Normal, GameMode,
+                      &GameMode::$continueDestroyBlock, bool, BlockPos const& pos, uchar face, Vec3 const& playerPos,
+                      bool& hasDestroyedBlock) {
+    recordOwnBlock(*this, pos, std::nullopt);
+    return origin(pos, face, playerPos, hasDestroyedBlock);
+}
+
+LL_TYPE_INSTANCE_HOOK(OwnDestroyBlock, ll::memory::HookPriority::Normal, GameMode, &GameMode::$destroyBlock, bool,
+                      BlockPos const& pos, uchar face) {
+    recordOwnBlock(*this, pos, std::nullopt);
+    return origin(pos, face);
+}
+
 CameraView cameraView(ClientInstance& client, LocalPlayer const& player) {
     constexpr float Degrees = 180 / std::numbers::pi_v<float>;
     auto* renderer = client.getLevelRenderer();
@@ -364,8 +502,56 @@ float easeOut(float t) {
     return 1 - (1 - t) * (1 - t);
 }
 
+// Every rectangle of a frame goes into one mesh. MinecraftUIRenderContext::fillRectangle issues a whole
+// MeshHelpers::renderMeshImmediately per rectangle (colour passed as the shader colour), which cost ~7 ms
+// per frame for a few hundred dots. The FillGradient screen material takes per-vertex colours instead,
+// so the whole HUD becomes a single draw. Render thread only.
+struct Quad {
+    RectangleArea rect;
+    mce::Color    color;
+};
+std::vector<Quad> quads;
+
+// Offsets read from MinecraftUIRenderContext::fillRectangle and ScreenRenderer::fill in 1.26.60.5.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Winvalid-offsetof"
+static_assert(offsetof(MinecraftUIRenderContext, mScreenContext) == 0x10);
+static_assert(offsetof(ScreenContext, currentShaderColor) == 0x30);
+static_assert(offsetof(ScreenContext, tessellator) == 0xb0);
+static_assert(offsetof(ShaderColor, dirty) == 0x10);
+#pragma clang diagnostic pop
+
+void fillQuad(MinecraftUIRenderContext&, RectangleArea const& rect, mce::Color const& color, float alpha) {
+    quads.push_back({rect, mce::Color(color.r, color.g, color.b, alpha)});
+}
+
+void flushQuads(MinecraftUIRenderContext& context) {
+    if (quads.empty()) return;
+    ScreenContext& screen = context.mScreenContext;
+    Tessellator&   tessellator = screen.tessellator;
+    ShaderColor&   shader = screen.currentShaderColor;
+    auto const&    material =
+        ScreenRenderer::mScreenMaterials()[static_cast<int>(ScreenRenderer::ScreenMaterial::FillGradient)];
+    auto previous = shader.color.get();
+    shader.color = mce::Color(1.f, 1.f, 1.f, 1.f);
+    shader.dirty = true;
+    tessellator.begin({}, mce::PrimitiveMode::QuadList, static_cast<int>(quads.size() * 4), false);
+    for (auto const& [rect, color] : quads) {
+        tessellator.color(color.r, color.g, color.b, color.a);
+        // Same corner order as ScreenRenderer::fill.
+        tessellator.vertex(rect._x0, rect._y1, 0);
+        tessellator.vertex(rect._x1, rect._y1, 0);
+        tessellator.vertex(rect._x1, rect._y0, 0);
+        tessellator.vertex(rect._x0, rect._y0, 0);
+    }
+    MeshHelpers::renderMeshImmediately(screen, tessellator, material, OffscreenCaptureDescription{});
+    shader.color = previous;
+    shader.dirty = true;
+    quads.clear();
+}
+
 void dot(MinecraftUIRenderContext& context, float x, float y, float size, mce::Color const& color, float alpha) {
-    context.fillRectangle(area(x - size / 2, y - size / 2, size, size), color, alpha);
+    fillQuad(context, area(x - size / 2, y - size / 2, size, size), color, alpha);
 }
 
 // Text centred on (x, y); TextMeasureData.renderShadow adds the drop shadow for readability.
@@ -380,24 +566,20 @@ void drawLabel(MinecraftUIRenderContext& context, float x, float y, std::string 
 void drawElevation(MinecraftUIRenderContext& context, float x, float y, bool up, mce::Color const& color,
                    float alpha, float scale) {
     float px = std::max(0.6f, 0.9f * scale);
-    for (int pass = 0; pass < 2; ++pass) {
-        float offset = pass == 0 ? 0.5f * px : 0;
-        for (int row = 0; row < 3; ++row) {
-            float rowY = y + static_cast<float>(up ? row - 1 : 1 - row) * px + offset;
-            float half = static_cast<float>(row) * px + px / 2;
-            context.fillRectangle(area(x - half + offset, rowY - px / 2, 2 * half, px),
-                                  pass == 0 ? mce::Color(0u) : color, pass == 0 ? alpha * 0.45f : alpha);
-        }
+    for (int row = 0; row < 3; ++row) {
+        float rowY = y + static_cast<float>(up ? row - 1 : 1 - row) * px;
+        float half = static_cast<float>(row) * px + px / 2;
+        fillQuad(context, area(x - half, rowY - px / 2, 2 * half, px), color, alpha);
     }
 }
 
 // Filled disc made of one horizontal strip per row.
 void fillDisc(MinecraftUIRenderContext& context, float cx, float cy, float radius, mce::Color const& color,
               float alpha) {
-    float row = std::max(0.5f, radius / 8);
+    float row = std::max(0.5f, radius / 3);
     for (float y = -radius + row / 2; y < radius; y += row) {
         float half = std::sqrt(std::max(0.f, radius * radius - y * y));
-        context.fillRectangle(area(cx - half, cy + y - row / 2, 2 * half, row), color, alpha);
+        fillQuad(context, area(cx - half, cy + y - row / 2, 2 * half, row), color, alpha);
     }
 }
 
@@ -421,7 +603,7 @@ void drawTag(MinecraftUIRenderContext& context, Indicator const& marker, float x
 void drawBaseRing(MinecraftUIRenderContext& context, float cx, float cy, float radius, float alpha, float scale) {
     if (alpha <= 0.01f || radius <= 1) return;
     float px = std::max(0.6f, 0.8f * scale);
-    int count = std::max(24, static_cast<int>(Tau * radius / (3.5f * px)));
+    constexpr int count = 36;
     for (int i = 0; i < count; ++i) {
         float a = Tau * static_cast<float>(i) / static_cast<float>(count);
         dot(context, cx + std::sin(a) * radius, cy - std::cos(a) * radius, px, mce::Color(0xFFFFFFu), alpha);
@@ -439,17 +621,19 @@ void drawRingMarker(MinecraftUIRenderContext& context, Indicator const& marker, 
     if (radius <= 1) return;
     float halfArc = (11 + 14 * marker.proximity) * RadiansPerDegree;
     float thickness = (2.6f + 2.2f * marker.proximity) * scale * settings.arcThickness;
-    float step = std::max(0.3f * thickness, 0.5f) / radius;
+    float outline = 2 * scale;
 
     for (int pass = 0; pass < 2; ++pass) {
         bool shadow = pass == 0;
+        // Dots overlap just enough to read as a solid band; spacing is tied to the smallest dot of the pass.
+        float step = std::max(0.7f * (thickness + (shadow ? outline : 0)), 0.5f) / radius;
         for (float a = -halfArc; a <= halfArc + step / 2; a += step) {
             float edge = std::min(1.f, std::abs(a) / halfArc);
             float taper = 1 - edge * edge;
-            float size = thickness * (0.5f + 0.5f * taper);
+            float size = thickness * (0.75f + 0.25f * taper);
             float px = cx + std::sin(bearing + a) * radius;
             float py = cy - std::cos(bearing + a) * radius;
-            if (shadow) dot(context, px, py, size + 2 * scale, mce::Color(0u), alpha * 0.55f * (0.4f + 0.6f * taper));
+            if (shadow) dot(context, px, py, size + outline, mce::Color(0u), alpha * 0.55f * (0.4f + 0.6f * taper));
             else dot(context, px, py, size, tint, alpha * (0.55f + 0.45f * taper));
         }
     }
@@ -471,7 +655,7 @@ void drawEdgeMarker(MinecraftUIRenderContext& context, Indicator const& marker, 
     float tipX = x + dx * length / 2;
     float tipY = y + dy * length / 2;
     float armLength = std::hypot(length, halfWidth);
-    float step = std::max(0.35f * thickness, 0.5f);
+    float step = std::max(0.6f * thickness, 0.5f);
 
     for (int pass = 0; pass < 2; ++pass) {
         bool shadow = pass == 0;
@@ -519,9 +703,9 @@ void drawToggle(MinecraftUIRenderContext& context, RectangleArea const& clip, bo
     float cx = clip._x0 + width / 2;
     float cy = clip._y0 + std::clamp(height / 2 + 48 * scale, pad, std::max(pad, height - pad));
     mce::Color accent(enabled ? 0x66BB6Au : 0xEF5350u);
-    context.fillRectangle(area(cx - pillWidth / 2, cy - pillHeight / 2, pillWidth, pillHeight), mce::Color(0u),
+    fillQuad(context, area(cx - pillWidth / 2, cy - pillHeight / 2, pillWidth, pillHeight), mce::Color(0u),
                           alpha * 0.6f);
-    context.fillRectangle(area(cx - pillWidth / 2, cy - pillHeight / 2, 2 * scale, pillHeight), accent, alpha);
+    fillQuad(context, area(cx - pillWidth / 2, cy - pillHeight / 2, 2 * scale, pillHeight), accent, alpha);
     drawLabel(context, cx - 9 * scale, cy, "SoundRadar", mce::Color(0xFFFFFFu), alpha, 0.75f * scale);
     drawLabel(context, cx + 24 * scale, cy, enabled ? "ON" : "OFF", accent, alpha, 0.75f * scale);
 }
@@ -578,6 +762,7 @@ void render(ll::event::AfterUIRenderEvent& event) {
         drawMarker(context, marker, clip, settings, colors[static_cast<std::size_t>(marker.category)]);
     }
     if (announce > 0) drawToggle(context, clip, enabled, announce, settings.scale);
+    flushQuads(context);
     if (!markers.empty() || announce > 0) context.flushText(0, std::nullopt);
 }
 
@@ -616,6 +801,10 @@ public:
         if (!options) self().getLogger().warn("Could not hook SoundEngine::$play with options");
         namedHooksReady.store(named && options, std::memory_order_relaxed);
         if (PlayUiSound::hook() != 0) self().getLogger().warn("Could not hook SoundEngine::$playUI for UI filtering");
+        if (OwnUseItem::hook() != 0 || OwnBuildBlock::hook() != 0 || OwnStartDestroy::hook() != 0 || OwnContinueDestroy::hook() != 0
+            || OwnDestroyBlock::hook() != 0) {
+            self().getLogger().warn("Could not hook GameMode; own block sounds may show");
+        }
 
         tick = bus.emplaceListener<ll::event::ClientLevelTickEvent>([this](auto& event) {
             auto client = ll::service::getClientInstance();
@@ -629,6 +818,9 @@ public:
                     listener.targetBlock = Point3{static_cast<float>(block.x) + 0.5f, static_cast<float>(block.y) + 0.5f,
                                                   static_cast<float>(block.z) + 0.5f};
                 }
+                trackOwnProjectiles(event.level(), *player, listener.ownProjectiles);
+            } else {
+                ownProjectiles.clear();
             }
             {
                 std::lock_guard lock(state.mutex);
@@ -682,6 +874,11 @@ public:
         PlayNamedSound::unhook();
         PlayNamedSoundOptions::unhook();
         PlayUiSound::unhook();
+        OwnUseItem::unhook();
+        OwnBuildBlock::unhook();
+        OwnStartDestroy::unhook();
+        OwnContinueDestroy::unhook();
+        OwnDestroyBlock::unhook();
         namedHooksReady.store(false, std::memory_order_relaxed);
         return true;
     }
@@ -707,6 +904,38 @@ private:
         state.clearSounds();
     }
 
+    struct TrackedProjectile {
+        Point3 position;
+        Clock::time_point lastSeen;
+        bool own = false;
+    };
+
+    // Projectiles thrown by the local player: owned by us, or first seen right at our eyes (the owner
+    // field is not always synced to the client). Mobs (pets) and dropped items are never projectiles.
+    // Impact sounds play a moment after the entity is removed, so keep the last position briefly.
+    void trackOwnProjectiles(Level& level, LocalPlayer const& player, std::vector<Point3>& out) {
+        auto now = Clock::now();
+        auto owner = player.getOrCreateUniqueID();
+        auto head = point(player.getHeadPos());
+        for (auto* actor : level.getRuntimeActorList()) {
+            if (!actor || actor == &player || actor->isPlayer() || actor->hasCategory(ActorCategory::Mob)
+                || actor->hasCategory(ActorCategory::Item)) continue;
+            auto id = actorId(*actor);
+            if (!id) continue;
+            auto position = point(actor->getPosition());
+            auto [entry, added] = ownProjectiles.try_emplace(id);
+            if (added) entry->second.own = actor->getOwnerId() == owner || distanceSquared(position, head) <= 2.5f * 2.5f;
+            entry->second.position = position;
+            entry->second.lastSeen = now;
+        }
+        std::erase_if(ownProjectiles, [&](auto const& entry) { return now - entry.second.lastSeen > 1s; });
+        out.clear();
+        for (auto const& [id, projectile] : ownProjectiles) {
+            if (projectile.own) out.push_back(projectile.position);
+        }
+    }
+
+    std::unordered_map<std::int64_t, TrackedProjectile> ownProjectiles;
     std::filesystem::path configPath;
     std::filesystem::file_time_type configModified{};
     Clock::time_point nextConfigCheck{};

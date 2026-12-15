@@ -133,12 +133,16 @@ std::optional<Config> loadConfig(ll::mod::NativeMod& mod, std::filesystem::path 
             if (!writeFileAtomic(path, initial)) mod.getLogger().warn("Could not create SoundRadar config");
             return defaults;
         }
-        std::ifstream stream(path);
-        if (!stream) {
-            mod.getLogger().warn("Could not open SoundRadar config.");
-            return std::nullopt;
+        Json data;
+        {
+            // Close the file before a migration save: Windows cannot replace a file that is still open.
+            std::ifstream stream(path);
+            if (!stream) {
+                mod.getLogger().warn("Could not open SoundRadar config.");
+                return std::nullopt;
+            }
+            data = Json::parse(stream, nullptr, false, true);
         }
-        auto data = Json::parse(stream, nullptr, false, true);
         if (!data.is_object()) {
             mod.getLogger().warn("Could not read SoundRadar config.");
             return std::nullopt;
