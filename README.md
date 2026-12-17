@@ -17,7 +17,7 @@ It never sends, changes or synthesises a packet, and it does not read or write g
 - Markers **fade** over `fadeSeconds` and **shrink and fade with distance**, so the closest source is the strongest.
 - Repeated sounds from the same source and category (a zombie groaning, a cow that keeps mooing) are **merged into one marker** instead of piling up.
 - Sounds the **local player** makes (own footsteps, own attacks, own voice) and **UI, music and jukebox** sounds are **ignored**.
-- Three display styles: **`ring`** (a circle around the crosshair, default), **`edge`** (arrows at the screen edge, pointing towards the sound), and **`subtitle`** (a Java Edition style closed-caption box in the bottom-right corner).
+- Three display styles: **`subtitle`** (default; a Java Edition style closed-caption box in the bottom-right corner), **`ring`** (a circle around the crosshair), and **`edge`** (arrows at the screen edge, pointing towards the sound).
 - In **`subtitle`** style, each nearby sound becomes a caption such as "Zombie groans", "Creeper hisses" or "Block placed". Repeats merge into one line, the text fades from white to grey over `subtitleSeconds`, and `<` / `>` appears at the box edge when the sound is to your left or right. Category, range and own-sound filters apply as in the marker styles. Captions are generated from the captured event, sound name and actor type (English).
 - Press the toggle hotkey (**F10** by default) to switch the HUD on or off. A short "SoundRadar: ON/OFF" text shows for about 1.5 seconds.
 - Every category can be disabled in the config, including other players (`players`). Turning that flag off hides other players' markers (for PvP servers), and turning it back on shows them again.
@@ -78,7 +78,7 @@ SoundRadar creates `mods/SoundRadar/config/config.json` on first run. The file i
   "fadeSeconds": 2,
   "subtitleSeconds": 3,
   "subtitleBackground": 0.5,
-  "style": "ring",
+  "style": "subtitle",
   "scale": 1,
   "opacity": 1,
   "ringRadius": 34,
@@ -94,7 +94,7 @@ SoundRadar creates `mods/SoundRadar/config/config.json` on first run. The file i
 | `range` | `24` | Only sounds within this many blocks are shown. |
 | `maxIndicators` | `12` | Maximum markers on screen at once; the strongest (closest and newest) are kept. Also caps the number of subtitle rows. |
 | `fadeSeconds` | `2` | How long a marker stays after the sound before it has fully faded. |
-| `style` | `"ring"` | `"ring"` around the crosshair, `"edge"` at the screen edge, or `"subtitle"` (Java Edition style closed captions at the bottom right). |
+| `style` | `"subtitle"` | `"subtitle"` (Java Edition style closed captions at the bottom right), `"ring"` around the crosshair, or `"edge"` at the screen edge. Existing configs keep their saved value. |
 | `subtitleSeconds` | `3` | How long a subtitle stays before it disappears (0.5–10 s). Subtitle style only; Java Edition uses 3 seconds. |
 | `subtitleBackground` | `0.5` | Opacity of each subtitle's black box (0–1). Subtitle style only. |
 | `scale` | `1` | Overall marker size multiplier (also scales subtitle text and boxes). |

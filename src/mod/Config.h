@@ -34,7 +34,7 @@ struct Config {
     float fadeSeconds = RadarSettings{}.fadeSeconds;
     float subtitleSeconds = RadarSettings{}.subtitleSeconds;
     float subtitleBackground = RadarSettings{}.subtitleBackground;
-    std::string style = "ring";
+    std::string style = "subtitle";
     float scale = RadarSettings{}.scale;
     float opacity = RadarSettings{}.opacity;
     float ringRadius = RadarSettings{}.ringRadius;
