@@ -98,8 +98,9 @@ if has_config("with_mod") then
 end
 
 for _, suite in ipairs({
-    {"soundradar_tests", "src/core/Radar.cpp", "tests/RadarTest.cpp"},
-    {"classifier_tests", "src/core/Classifier.cpp", "tests/ClassifierTest.cpp"}
+    {"soundradar_tests", {"src/core/Radar.cpp"}, "tests/RadarTest.cpp"},
+    {"classifier_tests", {"src/core/Classifier.cpp"}, "tests/ClassifierTest.cpp"},
+    {"subtitle_tests", {"src/core/Radar.cpp", "src/core/Subtitles.cpp", "src/core/Caption.cpp"}, "tests/SubtitleTest.cpp"}
 }) do
     target(suite[1])
         set_default(false)
@@ -110,6 +111,7 @@ for _, suite in ipairs({
         add_cxflags("/utf-8")
         add_undefines("NDEBUG")
         add_includedirs("src")
-        add_files(suite[2], suite[3])
+        add_files(table.unpack(suite[2]))
+        add_files(suite[3])
         add_tests("default")
 end

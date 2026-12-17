@@ -5,6 +5,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <string>
 #include <vector>
 
 namespace sound_radar {
@@ -23,7 +24,7 @@ struct CameraView {
     float pitchDegrees = 0;
 };
 
-enum class Style { Ring, Edge };
+enum class Style { Ring, Edge, Subtitle };
 enum class Elevation { Below, Level, Above };
 
 struct RadarSettings {
@@ -35,6 +36,9 @@ struct RadarSettings {
     float opacity = 1;
     float ringRadius = 34;
     float arcThickness = 1;
+    // Java-style subtitles (Style::Subtitle): display time and background opacity.
+    float subtitleSeconds = 3;
+    float subtitleBackground = 0.5f;
 };
 
 struct SoundSample {
@@ -42,6 +46,7 @@ struct SoundSample {
     Category category;
     std::int64_t actorId = 0;
     Clock::time_point time;
+    std::string caption; // Java-style subtitle text; empty for plain radar samples
 };
 
 struct Indicator {

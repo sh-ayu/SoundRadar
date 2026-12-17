@@ -11,6 +11,7 @@ All notable changes to **SoundRadar for LeviLamina** are documented in this file
 - Reduce HUD draw calls by about two thirds (fixed 36-dot guide ring, sparser arc dots, fewer badge strips, single-pass elevation marks). The UI render cost was measured at about 7 ms per frame.
 - Draw all HUD rectangles as one mesh per frame instead of one draw per rectangle.
 - Retry a config file that failed to load (for example while an editor is still saving) instead of waiting for the next change; give up on that version after three tries.
+- Add a Java Edition style subtitle overlay as the new `style` choice `"subtitle"`: captions such as "Zombie groans" / "Creeper hisses" / "Block placed" stack in the bottom-right corner, merge repeats, fade from white to grey over `subtitleSeconds` (default 3), and show `<` / `>` arrows for sounds to the left or right. New `subtitleSeconds` and `subtitleBackground` settings.
 - Remove only the hooks that were installed when enabling fails part-way, and log the name of each hook that could not be installed.
 
 ### 日本語
@@ -24,6 +25,7 @@ All notable changes to **SoundRadar for LeviLamina** are documented in this file
 - 設定ファイルの読み込みに失敗したとき（エディタの保存途中など）、次の変更を待たずに読み直すようにしました。同じ内容で3回失敗したらあきらめます。
 - 有効化の途中でフックの取り付けに失敗したとき、取り付けたフックだけを外すようにしました。取り付けられなかったフックの名前をログに出します。
 
+- Java Edition 風の字幕オーバーレイを `style` の新しい選択肢 `"subtitle"` として追加しました。「Zombie groans」「Creeper hisses」「Block placed」などの字幕が右下に積み重なり、繰り返しはまとめられ、`subtitleSeconds`（既定 3 秒）で白から灰色へフェードし、左右の音には `<` / `>` の矢印が付きます。設定に `subtitleSeconds` と `subtitleBackground` を追加しました。
 ## [1.0.3] - 2026-11-29
 
 - Accept whole-number floats such as `121.0` for integer settings in `config.json`. Previously such values were rejected and the setting fell back to its default.

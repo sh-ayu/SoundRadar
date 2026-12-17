@@ -32,6 +32,8 @@ struct Config {
     float range = RadarSettings{}.range;
     int maxIndicators = static_cast<int>(RadarSettings{}.maxIndicators);
     float fadeSeconds = RadarSettings{}.fadeSeconds;
+    float subtitleSeconds = RadarSettings{}.subtitleSeconds;
+    float subtitleBackground = RadarSettings{}.subtitleBackground;
     std::string style = "ring";
     float scale = RadarSettings{}.scale;
     float opacity = RadarSettings{}.opacity;

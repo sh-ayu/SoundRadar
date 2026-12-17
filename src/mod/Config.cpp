@@ -101,8 +101,18 @@ bool Config::shows(Category category) const {
 }
 
 RadarSettings Config::radarSettings() const {
-    return {range, static_cast<std::size_t>(maxIndicators), fadeSeconds,
-            style == "edge" ? Style::Edge : Style::Ring, scale, opacity, ringRadius, arcThickness};
+    RadarSettings settings;
+    settings.range = range;
+    settings.maxIndicators = static_cast<std::size_t>(maxIndicators);
+    settings.fadeSeconds = fadeSeconds;
+    settings.style = style == "edge" ? Style::Edge : style == "subtitle" ? Style::Subtitle : Style::Ring;
+    settings.scale = scale;
+    settings.opacity = opacity;
+    settings.ringRadius = ringRadius;
+    settings.arcThickness = arcThickness;
+    settings.subtitleSeconds = subtitleSeconds;
+    settings.subtitleBackground = subtitleBackground;
+    return settings;
 }
 
 std::string Config::defaultColor(Category category) {
@@ -173,6 +183,8 @@ std::optional<Config> loadConfig(ll::mod::NativeMod& mod, std::filesystem::path 
         config.range = clampFloat(config.range, 1, 128, defaults.range);
         config.maxIndicators = std::clamp(config.maxIndicators, 1, 64);
         config.fadeSeconds = clampFloat(config.fadeSeconds, 0.1f, 10, defaults.fadeSeconds);
+        config.subtitleSeconds = clampFloat(config.subtitleSeconds, 0.5f, 10, defaults.subtitleSeconds);
+        config.subtitleBackground = clampFloat(config.subtitleBackground, 0, 1, defaults.subtitleBackground);
         config.scale = clampFloat(config.scale, 0.5f, 3, defaults.scale);
         config.opacity = clampFloat(config.opacity, 0, 1, defaults.opacity);
         config.ringRadius = clampFloat(config.ringRadius, 12, 120, defaults.ringRadius);
@@ -181,7 +193,7 @@ std::optional<Config> loadConfig(ll::mod::NativeMod& mod, std::filesystem::path 
             std::uint32_t rgb = 0;
             if (!parseColor(config.*field, rgb)) config.*field = defaults.*field;
         }
-        if (config.style != "edge") config.style = defaults.style;
+        if (config.style != "edge" && config.style != "subtitle") config.style = defaults.style;
         if (config.hotkey < 1 || config.hotkey > 254) config.hotkey = defaults.hotkey;
 
         auto normalized = ll::reflection::serialize<Json>(config).value();

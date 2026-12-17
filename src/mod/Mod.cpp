@@ -1,4 +1,6 @@
 #include "Config.h"
+#include "core/Caption.h"
+#include "core/Subtitles.h"
 
 #include <ll/api/event/EventBus.h>
 #include <ll/api/event/client/ClientExitLevelEvent.h>
@@ -88,6 +90,7 @@ struct State {
     Config config;
     MarkerColors colors{};
     Radar radar;
+    SubtitleOverlay subtitles;
     Clock::time_point toggleUntil{};
     bool active = false;
     bool enabled = true;
@@ -108,6 +111,7 @@ struct State {
         count = 0;
         pending = 0;
         radar.clear();
+        subtitles.clear();
         ownBlocks.clear();
         ownThrows.clear();
     }
@@ -231,7 +235,7 @@ void enqueue(Level const* level, std::optional<DimensionType> dimension, SoundSo
         return;
     }
 
-    state.buffer[state.next] = {{position, category, id, now}, path};
+    state.buffer[state.next] = {{position, category, id, now, captionFor(source, category)}, path};
     state.next = (state.next + 1) % state.buffer.size();
     state.count = std::min(state.count + 1, state.buffer.size());
     state.pending = std::min(state.pending + 1, state.buffer.size());
@@ -493,6 +497,30 @@ void drawText(MinecraftUIRenderContext& context, float x, float y, float width, 
     context.drawDebugText(area(x, y, width, 10 * scale), std::move(value), color, alpha, align, measure, caret);
 }
 
+void drawTextAligned(MinecraftUIRenderContext& context, float x, float y, float width, std::string value,
+                     mce::Color const& color, float alpha, float scale, ui::TextAlignment align) {
+    TextMeasureData measure{scale, 0.f, true, false, false, align};
+    CaretMeasureData caret{0, false};
+    context.drawDebugText(area(x, y, width, 10 * scale), std::move(value), color, alpha, align, measure, caret);
+}
+
+// Approximate width of the default Minecraft font in HUD units (scale 1: space 4, most glyphs 6,
+// narrow glyphs 2-5, wide glyphs 7). Used only to size the subtitle box around the text.
+float textWidth(std::string_view text, float scale) {
+    float width = 0;
+    for (unsigned char c : text) {
+        float advance = 6;
+        if (c == ' ') advance = 4;
+        else if (c == 'i' || c == 'l' || c == 'I' || c == '!' || c == '.' || c == ',' || c == ':' || c == ';'
+                 || c == '\'' || c == '|') advance = 2;
+        else if (c == 't' || c == 'f' || c == 'k' || c == 'r' || c == '(' || c == ')' || c == '[' || c == ']'
+                 || c == '<' || c == '>' || c == '{' || c == '}') advance = 5;
+        else if (c == 'm' || c == 'w' || c == 'M' || c == 'W' || c == '@') advance = 7;
+        width += advance;
+    }
+    return width * scale;
+}
+
 constexpr float PulseSeconds = 0.22f;
 constexpr float RadiansPerDegree = std::numbers::pi_v<float> / 180;
 constexpr float Tau = 2 * std::numbers::pi_v<float>;
@@ -710,6 +738,45 @@ void drawToggle(MinecraftUIRenderContext& context, RectangleArea const& clip, bo
     drawLabel(context, cx + 24 * scale, cy, enabled ? "ON" : "OFF", accent, alpha, 0.75f * scale);
 }
 
+// Java Edition's closed-caption overlay (SubtitleOverlay): a stack of black boxes anchored at the
+// bottom right, one line per distinct caption, white text fading from 255 to 75 grey, and "<"/">"
+// arrows at the box edges when the sound is outside the forward view cone.
+void drawSubtitles(MinecraftUIRenderContext& context, RectangleArea const& clip,
+                   std::vector<SubtitleLine> const& lines, RadarSettings const& settings) {
+    if (lines.empty() || settings.opacity <= 0.01f) return;
+    float scale = settings.scale;
+    float viewWidth = clip._x1 - clip._x0;
+    float viewHeight = clip._y1 - clip._y0;
+    float maxText = 0;
+    for (auto const& line : lines) maxText = std::max(maxText, textWidth(line.caption, scale));
+    float arrowWidth = std::max(textWidth("<", scale), textWidth(">", scale));
+    float spaceWidth = textWidth(" ", scale);
+    float boxWidth = maxText + 2 * arrowWidth + 2 * spaceWidth;
+    float halfWidth = boxWidth / 2;
+    constexpr float RowStep = 10; // 9 px text plus 1 px gap
+    float backgroundAlpha = std::clamp(settings.subtitleBackground, 0.f, 1.f) * settings.opacity;
+    for (auto const& line : lines) {
+        float centerX = clip._x0 + viewWidth - halfWidth - 2 * scale;
+        float centerY = clip._y0 + viewHeight - 35 * scale - line.row * RowStep * scale;
+        if (centerY + 5 * scale < clip._y0) break;
+        float alpha = std::clamp(line.opacity, 0.f, 1.f);
+        fillQuad(context, area(centerX - halfWidth - scale, centerY - 5 * scale, boxWidth + 2 * scale, 10 * scale),
+                 mce::Color(0u), backgroundAlpha * alpha);
+        float brightness = std::clamp(std::floor(line.brightness * 255.f) / 255.f, 0.f, 1.f);
+        mce::Color color(brightness, brightness, brightness);
+        float textY = centerY - 4.5f * scale;
+        if (line.arrowRight) {
+            drawTextAligned(context, centerX + halfWidth - arrowWidth, textY, arrowWidth, ">", color, alpha, scale,
+                            ui::TextAlignment::Left);
+        } else if (line.arrowLeft) {
+            drawTextAligned(context, centerX - halfWidth, textY, arrowWidth, "<", color, alpha, scale,
+                            ui::TextAlignment::Left);
+        }
+        drawTextAligned(context, centerX - halfWidth, textY, boxWidth, line.caption, color, alpha, scale,
+                        ui::TextAlignment::Center);
+    }
+}
+
 void render(ll::event::AfterUIRenderEvent& event) {
     if (event.screenView().getScreenName() != "hud_screen") return;
     auto client = ll::service::getClientInstance();
@@ -732,6 +799,7 @@ void render(ll::event::AfterUIRenderEvent& event) {
     RadarSettings settings;
     MarkerColors colors;
     std::vector<Indicator> markers;
+    std::vector<SubtitleLine> subtitles;
     bool enabled = false;
     float announce = 0;
     {
@@ -745,25 +813,37 @@ void render(ll::event::AfterUIRenderEvent& event) {
             auto first = state.next + state.buffer.size() - state.pending;
             for (std::size_t i = 0; i < state.pending; ++i) {
                 auto const& sound = state.buffer[(first + i) % state.buffer.size()];
-                state.radar.add(sound.sample, settings.fadeSeconds);
+                if (settings.style == Style::Subtitle) {
+                    state.subtitles.add(sound.sample, settings);
+                } else {
+                    state.radar.add(sound.sample, settings.fadeSeconds);
+                }
             }
             state.pending = 0;
-            markers = state.radar.indicators(camera, settings, width, height, now);
+            if (settings.style == Style::Subtitle) {
+                subtitles = state.subtitles.lines(camera, settings, width, height, now);
+            } else {
+                markers = state.radar.indicators(camera, settings, width, height, now);
+            }
         }
     }
-    if (settings.style == Style::Ring && !markers.empty()) {
-        float strongest = 0;
-        for (auto const& marker : markers) strongest = std::max(strongest, marker.opacity);
-        auto const& any = markers.front();
-        float radius = std::hypot(any.x - width / 2, any.y - height / 2);
-        drawBaseRing(context, clip._x0 + width / 2, clip._y0 + height / 2, radius, 0.22f * strongest, settings.scale);
-    }
-    for (auto const& marker : markers) {
-        drawMarker(context, marker, clip, settings, colors[static_cast<std::size_t>(marker.category)]);
+    if (settings.style == Style::Subtitle) {
+        drawSubtitles(context, clip, subtitles, settings);
+    } else {
+        if (settings.style == Style::Ring && !markers.empty()) {
+            float strongest = 0;
+            for (auto const& marker : markers) strongest = std::max(strongest, marker.opacity);
+            auto const& any = markers.front();
+            float radius = std::hypot(any.x - width / 2, any.y - height / 2);
+            drawBaseRing(context, clip._x0 + width / 2, clip._y0 + height / 2, radius, 0.22f * strongest, settings.scale);
+        }
+        for (auto const& marker : markers) {
+            drawMarker(context, marker, clip, settings, colors[static_cast<std::size_t>(marker.category)]);
+        }
     }
     if (announce > 0) drawToggle(context, clip, enabled, announce, settings.scale);
     flushQuads(context);
-    if (!markers.empty() || announce > 0) context.flushText(0, std::nullopt);
+    if (!markers.empty() || !subtitles.empty() || announce > 0) context.flushText(0, std::nullopt);
 }
 
 void onKey(ll::event::KeyInputEvent& event) {
