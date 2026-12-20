@@ -1,4 +1,4 @@
-// Java-style subtitle captions for sounds captured by SoundRadar.
+// Java-style subtitle captions for sounds captured by JavaSubtitles.
 // Pure C++20, standard library only (tested without LeviLamina).
 //
 // Java Edition reads the caption text from the sound definition's "subtitle" translation key.

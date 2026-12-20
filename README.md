@@ -1,12 +1,12 @@
-# SoundRadar for LeviLamina
+# JavaSubtitles for LeviLamina
 
 [日本語 README はこちら (README.ja.md)](README.ja.md)
 
-SoundRadar is a client-only mod for **Minecraft: Bedrock Edition** (**LeviLamina Client 26.60.x**) that shows **where nearby sounds come from** as small markers on the HUD. It is made for players who are hard of hearing, who play with the volume low or muted, or who simply want extra awareness of mobs and activity around them.
+JavaSubtitles is a client-only mod for **Minecraft: Bedrock Edition** (**LeviLamina Client 26.60.x**) that brings **Java Edition-style sound subtitles** to the bottom-right corner of the HUD, with optional directional markers around the crosshair or at the screen edge. It is made for players who are hard of hearing, who play with the volume low or muted, or who simply want extra awareness of mobs and activity around them.
 
-It never sends, changes or synthesises a packet, and it does not read or write gameplay state: it only watches the sounds your client already plays and draws a marker for them.
+It never sends, changes or synthesises a packet, and it does not read or write gameplay state: it only watches the sounds your client already plays and draws captions or markers for them.
 
-![SoundRadar icon: radar rings with coloured category blips](assets/icon.png)
+![JavaSubtitles icon: Minecraft subtitle captions with direction arrows](assets/icon.png)
 
 ---
 
@@ -19,7 +19,7 @@ It never sends, changes or synthesises a packet, and it does not read or write g
 - Sounds the **local player** makes (own footsteps, own attacks, own voice) and **UI, music and jukebox** sounds are **ignored**.
 - Three display styles: **`subtitle`** (default; a Java Edition style closed-caption box in the bottom-right corner), **`ring`** (a circle around the crosshair), and **`edge`** (arrows at the screen edge, pointing towards the sound).
 - In **`subtitle`** style, each nearby sound becomes a caption such as "Zombie groans", "Creeper hisses" or "Block placed". Repeats merge into one line, the text fades from white to grey over `subtitleSeconds`, and `<` / `>` appears at the box edge when the sound is to your left or right. Category, range and own-sound filters apply as in the marker styles. Captions are generated from the captured event, sound name and actor type (English).
-- Press the toggle hotkey (**F10** by default) to switch the HUD on or off. A short "SoundRadar: ON/OFF" text shows for about 1.5 seconds.
+- Press the toggle hotkey (**F10** by default) to switch the HUD on or off. A short "JavaSubtitles: ON/OFF" text shows for about 1.5 seconds.
 - Every category can be disabled in the config, including other players (`players`). Turning that flag off hides other players' markers (for PvP servers), and turning it back on shows them again.
 
 ## Categories, colours and glyphs
@@ -46,17 +46,19 @@ Sound names are classified from real data. `LevelSoundEvent` names come from the
 
 This release targets **Minecraft Bedrock for Windows x64 1.26.60.5** with **LeviLamina Client 26.60.10**.
 
-In LeviLauncher, use [Install SoundRadar](levilauncher://install/github.com/sh-ayu/SoundRadar?version=1.0.3). With lip:
+In LeviLauncher, use [Install JavaSubtitles](levilauncher://install/github.com/sh-ayu/SoundRadar?version=1.0.5). With lip:
 
 ```bash
 lip install github.com/sh-ayu/SoundRadar
 ```
 
-For a manual install, download `SoundRadar-client-windows-x64.zip` from [Releases](https://github.com/sh-ayu/SoundRadar/releases), extract the `SoundRadar` folder into your instance's `mods` folder, and start the game.
+For a manual install, download `JavaSubtitles-client-windows-x64.zip` from [Releases](https://github.com/sh-ayu/SoundRadar/releases), extract the `JavaSubtitles` folder into your instance's `mods` folder, and start the game. The package ID and repository name stay `github.com/sh-ayu/SoundRadar` so existing LeviLauncher and lip installs can update.
+
+**Updating from SoundRadar v1.0.4 or earlier:** the mod folder and manifest name changed to `JavaSubtitles`. Remove the old `mods/SoundRadar` folder before starting the game so the old and new versions do not both load. To keep your settings, move `mods/SoundRadar/config/config.json` to `mods/JavaSubtitles/config/config.json` first (when updating with lip, the new version also copies the old config once on first launch if the new file does not exist yet).
 
 ## Configuration
 
-SoundRadar creates `mods/SoundRadar/config/config.json` on first run. The file is re-read about once a second while you are in a world; missing fields are filled with defaults and old config files keep working (a `version` field tracks the schema):
+JavaSubtitles creates `mods/JavaSubtitles/config/config.json` on first run. The file is re-read about once a second while you are in a world; missing fields are filled with defaults and old config files keep working (a `version` field tracks the schema):
 
 ```json
 {
@@ -117,7 +119,7 @@ SoundRadar creates `mods/SoundRadar/config/config.json` on first run. The file i
 
 ## Fairness and server rules
 
-- SoundRadar is **purely visual**. It sends **no packets**, modifies none, and does not read the server's world or entity lists beyond the sounds the client already receives.
+- JavaSubtitles is **purely visual**. It sends **no packets**, modifies none, and does not read the server's world or entity lists beyond the sounds the client already receives.
 - The **only** information it uses is what the vanilla client already plays: a server that does not send a sound for an entity produces no marker for it, and sounds beyond `range` are hidden.
 - Some PvP servers consider any extra awareness of nearby players unfair. That is why the **`players`** flag can be turned off, and why it is a separate key from the mob categories.
 - The mod does not react faster than the sound itself: it uses the same position and timing that the audio system receives.
@@ -138,7 +140,7 @@ xmake f -m release -y
 xmake build -y
 ```
 
-The mod is staged in `bin/SoundRadar/`, and the release ZIP `SoundRadar-client-windows-x64.zip` is produced with the layout `SoundRadar/` → `mods/SoundRadar/`.
+The mod is staged in `bin/JavaSubtitles/`, and the release ZIP `JavaSubtitles-client-windows-x64.zip` is produced with the layout `JavaSubtitles/` → `mods/JavaSubtitles/`.
 
 The classifier has standalone tests that need no LeviLamina:
 
@@ -147,7 +149,7 @@ clang-cl /std:c++20 /EHsc /utf-8 /W4 /I src\core src\core\Classifier.cpp tests\C
 build-tests\classifier_test.exe
 ```
 
-To regenerate the icon (requires Python and Pillow):
+To regenerate the icon from `assets/icon-source.png` (requires Python and Pillow):
 
 ```powershell
 python scripts/generate_icon.py

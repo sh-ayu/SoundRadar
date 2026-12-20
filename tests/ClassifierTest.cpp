@@ -1,6 +1,6 @@
 // Standalone classifier tests: plain main(), no framework. Returns non-zero when anything fails.
 //
-// Build from the SoundRadar folder (Developer/LLVM shell):
+// Build from the project folder (Developer/LLVM shell):
 //   clang-cl /std:c++20 /EHsc /utf-8 /W4 /I src\core src\core\Classifier.cpp tests\ClassifierTest.cpp /Fe:build-tests\classifier_test.exe
 // Or with MSVC:  cl /nologo /std:c++20 /EHsc /utf-8 /W4 /Isrc\core src\core\Classifier.cpp tests\ClassifierTest.cpp /Fe:build-tests\classifier_test.exe
 // Run:

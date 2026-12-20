@@ -719,13 +719,20 @@ void drawMarker(MinecraftUIRenderContext& context, Indicator const& marker, Rect
     drawRingMarker(context, marker, cx, cy, x, y, settings, tint, alpha);
 }
 
-// "SoundRadar ON/OFF" pill under the crosshair, fading out at the end.
+// "JavaSubtitles ON/OFF" pill under the crosshair, fading out at the end.
 void drawToggle(MinecraftUIRenderContext& context, RectangleArea const& clip, bool enabled, float remaining,
                 float scale) {
     float width = clip._x1 - clip._x0;
     float height = clip._y1 - clip._y0;
     float alpha = std::clamp(remaining / 0.3f, 0.f, 1.f);
-    float pillWidth = 72 * scale;
+    float textScale = 0.75f * scale;
+    std::string_view name = "JavaSubtitles";
+    std::string_view stateText = enabled ? "ON" : "OFF";
+    float nameWidth = textWidth(name, textScale);
+    float stateWidth = textWidth(stateText, textScale);
+    float padding = 8 * scale;
+    float gap = 4 * textScale;
+    float pillWidth = nameWidth + stateWidth + gap + padding * 2;
     float pillHeight = 12 * scale;
     float pad = std::max(8.f, pillHeight / 2 + 2);
     float cx = clip._x0 + width / 2;
@@ -734,8 +741,12 @@ void drawToggle(MinecraftUIRenderContext& context, RectangleArea const& clip, bo
     fillQuad(context, area(cx - pillWidth / 2, cy - pillHeight / 2, pillWidth, pillHeight), mce::Color(0u),
                           alpha * 0.6f);
     fillQuad(context, area(cx - pillWidth / 2, cy - pillHeight / 2, 2 * scale, pillHeight), accent, alpha);
-    drawLabel(context, cx - 9 * scale, cy, "SoundRadar", mce::Color(0xFFFFFFu), alpha, 0.75f * scale);
-    drawLabel(context, cx + 24 * scale, cy, enabled ? "ON" : "OFF", accent, alpha, 0.75f * scale);
+    float left = cx - pillWidth / 2 + padding;
+    float textY = cy - 4.5f * textScale;
+    drawTextAligned(context, left, textY, nameWidth, std::string(name), mce::Color(0xFFFFFFu), alpha, textScale,
+                    ui::TextAlignment::Left);
+    drawTextAligned(context, left + nameWidth + gap, textY, stateWidth, std::string(stateText), accent, alpha,
+                    textScale, ui::TextAlignment::Left);
 }
 
 // Java Edition's closed-caption overlay (SubtitleOverlay): a stack of black boxes anchored at the
@@ -862,6 +873,7 @@ class Mod {
 public:
     bool load() {
         configPath = self().getConfigDir() / "config.json";
+        migrateLegacyConfig();
         reloadConfig(true);
         return true;
     }
@@ -875,7 +887,7 @@ public:
                    & install<PlayActorSound>("Actor::playSound")
                    & install<PlaySyncedActorSound>("Actor::playSynchronizedSound");
         if (!level) {
-            self().getLogger().error("Could not install the SoundRadar sound hooks");
+            self().getLogger().error("Could not install the JavaSubtitles sound hooks");
             disable();
             return false;
         }
@@ -960,6 +972,22 @@ public:
 
 private:
     static ll::mod::NativeMod& self() { return *ll::mod::NativeMod::current(); }
+
+    // v1.0.4 and earlier stored config under mods/SoundRadar/config/. Carry it over once when the
+    // new config does not exist yet, so an update keeps the user's settings.
+    void migrateLegacyConfig() {
+        std::error_code error;
+        if (std::filesystem::exists(configPath, error) || error) return;
+        auto modsDir = self().getConfigDir().parent_path().parent_path();
+        auto legacy = modsDir / "SoundRadar" / "config" / "config.json";
+        if (!std::filesystem::is_regular_file(legacy, error) || error) return;
+        std::filesystem::create_directories(configPath.parent_path(), error);
+        if (error) return;
+        std::filesystem::copy_file(legacy, configPath, std::filesystem::copy_options::overwrite_existing, error);
+        if (!error) {
+            self().getLogger().info("Migrated config from {}", legacy.string());
+        }
+    }
 
     // Installs one hook, records it for disable() and names it in the log when it fails.
     template <class Hook>

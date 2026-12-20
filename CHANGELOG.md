@@ -1,8 +1,8 @@
 # Changelog
 
-All notable changes to **SoundRadar for LeviLamina** are documented in this file.
+All notable changes to **JavaSubtitles for LeviLamina** are documented in this file.
 
-## [Unreleased]
+## [1.0.5] - 2026-12-20
 
 - Add `hideRain` (default `true`): rain sounds are no longer shown, because they come from all around the player while it rains.
 - Hide sounds of the local player's own block placing and mining, even when they arrive after the crosshair has moved (jump bridging).
@@ -14,6 +14,7 @@ All notable changes to **SoundRadar for LeviLamina** are documented in this file
 - Add a Java Edition style subtitle overlay as the new `style` choice `"subtitle"`: captions such as "Zombie groans" / "Creeper hisses" / "Block placed" stack in the bottom-right corner, merge repeats, fade from white to grey over `subtitleSeconds` (default 3), and show `<` / `>` arrows for sounds to the left or right. New `subtitleSeconds` and `subtitleBackground` settings.
 - Make `subtitle` the default display style for new configs (existing configs keep their saved `style`).
 - Remove only the hooks that were installed when enabling fails part-way, and log the name of each hook that could not be installed.
+- Rename the mod to **JavaSubtitles** and replace the icon with the attached subtitle overlay screenshot made square. The folder, DLL and ZIP are now named `JavaSubtitles`, the config lives in `mods/JavaSubtitles/config/config.json`, and the old `SoundRadar` config is copied once on first launch if the new one is missing. If you update from v1.0.4 or earlier, remove the old `mods/SoundRadar` folder before launching so both versions do not load; move its `config/config.json` first to keep settings. The lip/tooth package ID stays `github.com/sh-ayu/SoundRadar`.
 
 ### 日本語
 
@@ -27,6 +28,13 @@ All notable changes to **SoundRadar for LeviLamina** are documented in this file
 - 有効化の途中でフックの取り付けに失敗したとき、取り付けたフックだけを外すようにしました。取り付けられなかったフックの名前をログに出します。
 - Java Edition 風の字幕オーバーレイを `style` の新しい選択肢 `"subtitle"` として追加しました。「Zombie groans」「Creeper hisses」「Block placed」などの字幕が右下に積み重なり、繰り返しはまとめられ、`subtitleSeconds`（既定 3 秒）で白から灰色へフェードし、左右の音には `<` / `>` の矢印が付きます。設定に `subtitleSeconds` と `subtitleBackground` を追加しました。
 - 新規設定の既定の表示スタイルを `subtitle` に変更しました（既存の設定ファイルは保存済みの `style` のままです）。
+- Mod 名を **JavaSubtitles** に変更し、アイコンを字幕オーバーレイのスクリーンショットを正方形にした画像に差し替えました。フォルダー・DLL・ZIP の名前も `JavaSubtitles` になり、設定は `mods/JavaSubtitles/config/config.json` に置かれます。新しい設定が無ければ初回起動時に旧 `SoundRadar` の設定を一度コピーします。v1.0.4 以前から更新する場合は、両方が読み込まれないようゲーム起動前に古い `mods/SoundRadar` フォルダーを削除してください（設定を引き継ぐには先に `config/config.json` を移動）。lip/tooth のパッケージ ID は `github.com/sh-ayu/SoundRadar` のままです。
+
+## [1.0.4] - 2026-12-14
+
+### Fixed
+
+- Fix `lip install`: depend on `github.com/LiteLDev/LeviLamina` with a version range instead of the removed `#client` variant / an exact version. No code changes; the DLL is the same as in v1.0.3.
 
 ## [1.0.3] - 2026-11-29
 

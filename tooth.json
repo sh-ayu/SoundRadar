@@ -2,10 +2,10 @@
   "format_version": 3,
   "format_uuid": "4b7d2c19-6f0a-4c62-a8d3-2f7f5c1e9b40",
   "tooth": "github.com/sh-ayu/SoundRadar",
-  "version": "1.0.3",
+  "version": "1.0.5",
   "info": {
-    "name": "SoundRadar",
-    "description": "Shows the direction of nearby sounds on the HUD for players who are hard of hearing or play muted. Client-only, no packets.",
+    "name": "JavaSubtitles",
+    "description": "Java Edition-style sound subtitles and directional sound markers for players who are hard of hearing or play muted. Client-only, no packets.",
     "tags": [
       "platform:levilamina",
       "type:mod"
@@ -22,18 +22,19 @@
         {
           "type": "zip",
           "urls": [
-            "https://{{tooth}}/releases/download/v{{version}}/SoundRadar-client-windows-x64.zip"
+            "https://{{tooth}}/releases/download/v{{version}}/JavaSubtitles-client-windows-x64.zip"
           ],
           "placements": [
             {
               "type": "dir",
-              "src": "SoundRadar/",
-              "dest": "mods/SoundRadar/"
+              "src": "JavaSubtitles/",
+              "dest": "mods/JavaSubtitles/"
             }
           ]
         }
       ],
       "preserve_files": [
+        "mods/JavaSubtitles/config/config.json",
         "mods/SoundRadar/config/config.json"
       ],
       "remove_files": [],

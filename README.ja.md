@@ -1,12 +1,12 @@
-# SoundRadar for LeviLamina
+# JavaSubtitles for LeviLamina
 
 [English README (README.md)](README.md)
 
-**Minecraft: Bedrock Edition**（**LeviLamina Client 26.60.x**）向けのクライアント専用 Mod です。周囲の**音がどちらから聞こえるか**を HUD 上の小さなマーカーで表示します。耳が不自由な方、音量を下げてプレイする方、ミュートで遊ぶ方のためのアクセシビリティ Mod です。もちろん、周囲の Mob や動きを把握したい全プレイヤーにも役立ちます。
+**Minecraft: Bedrock Edition**（**LeviLamina Client 26.60.x**）向けのクライアント専用 Mod です。**Java Edition 風の音字幕**を画面右下に表示し、照準の周りや画面端の方向マーカーにも切り替えられます。耳が不自由な方、音量を下げてプレイする方、ミュートで遊ぶ方のためのアクセシビリティ Mod です。もちろん、周囲の Mob や動きを把握したい全プレイヤーにも役立ちます。
 
-パケットを送信・改変・合成することは一切なく、ゲームの状態も読み書きしません。クライアントが既に再生している音を監視して、マーカーを描くだけです。
+パケットを送信・改変・合成することは一切なく、ゲームの状態も読み書きしません。クライアントが既に再生している音を監視して、字幕やマーカーを描くだけです。
 
-![SoundRadar のアイコン：レーダーリングとカテゴリ別の色付きブリップ](assets/icon.png)
+![JavaSubtitles のアイコン：方向矢印付きの字幕キャプション](assets/icon.png)
 
 ---
 
@@ -19,7 +19,7 @@
 - **ローカルプレイヤー自身**の音（自分の足音・攻撃・声）と **UI・音楽・レコード**の音は**表示しません**。
 - 表示スタイルは 3 種類：**`subtitle`**（既定。Java Edition 風の字幕ボックスを右下に表示）、**`ring`**（照準の周りの円）、**`edge`**（画面端の矢印）。
 - **`subtitle`** スタイルでは、近くの音が「Zombie groans」「Creeper hisses」「Block placed」のような字幕 1 行になります。同じ字幕の繰り返しは 1 行にまとめられ、`subtitleSeconds` の間で白から灰色へフェードし、音が左右にあるときは枠の端に `<` / `>` が付きます。カテゴリ・範囲・自分自身の音の除外はマーカー表示と同じです。字幕は取得したイベント名・サウンド名・アクター種別から生成します（英語）。
-- 切替ホットキー（既定は **F10**）を押すと HUD をオン／オフできます。約 1.5 秒間「SoundRadar: ON/OFF」と表示されます。
+- 切替ホットキー（既定は **F10**）を押すと HUD をオン／オフできます。約 1.5 秒間「JavaSubtitles: ON/OFF」と表示されます。
 - 設定で各カテゴリを個別に無効化できます。他プレイヤー（`players`）も対象で、オフにすると他プレイヤーのマーカーを隠せます（PvP サーバー向け）。オンに戻せば再表示されます。
 
 ## カテゴリ・色・文字
@@ -46,17 +46,19 @@
 
 本リリースは Windows x64 の **Minecraft Bedrock 1.26.60.5** と **LeviLamina Client 26.60.10** を対象としています。
 
-LeviLauncher からは [SoundRadar を導入](levilauncher://install/github.com/sh-ayu/SoundRadar?version=1.0.3)できます。lip を使う場合：
+LeviLauncher からは [JavaSubtitles を導入](levilauncher://install/github.com/sh-ayu/SoundRadar?version=1.0.5)できます。lip を使う場合：
 
 ```bash
 lip install github.com/sh-ayu/SoundRadar
 ```
 
-手動で導入する場合は、[Releases](https://github.com/sh-ayu/SoundRadar/releases) から `SoundRadar-client-windows-x64.zip` を取得し、展開した `SoundRadar` フォルダーをインスタンスの `mods` フォルダーに置いてゲームを起動します。
+手動で導入する場合は、[Releases](https://github.com/sh-ayu/SoundRadar/releases) から `JavaSubtitles-client-windows-x64.zip` を取得し、展開した `JavaSubtitles` フォルダーをインスタンスの `mods` フォルダーに置いてゲームを起動します。パッケージ ID とリポジトリ名は既存の LeviLauncher／lip 導入が更新できるよう `github.com/sh-ayu/SoundRadar` のままです。
+
+**SoundRadar v1.0.4 以前からの更新:** Mod フォルダーとマニフェスト名が `JavaSubtitles` に変わりました。旧版と新版が同時に読み込まれないよう、ゲーム起動前に古い `mods/SoundRadar` フォルダーを削除してください。設定を引き継ぐには、先に `mods/SoundRadar/config/config.json` を `mods/JavaSubtitles/config/config.json` へ移動します（lip で更新する場合は、新しい設定ファイルが無ければ初回起動時に旧設定を一度コピーします）。
 
 ## 設定
 
-初回起動時に `mods/SoundRadar/config/config.json` が作成されます。ワールドにいる間は約1秒ごとに読み直されるほか、不足している項目は既定値で補完され、古い設定ファイルでも動作し続けます（スキーマのバージョンは `version` に記録されます）。
+初回起動時に `mods/JavaSubtitles/config/config.json` が作成されます。ワールドにいる間は約1秒ごとに読み直されるほか、不足している項目は既定値で補完され、古い設定ファイルでも動作し続けます（スキーマのバージョンは `version` に記録されます）。
 
 ```json
 {
@@ -117,7 +119,7 @@ lip install github.com/sh-ayu/SoundRadar
 
 ## 公平性とサーバールール
 
-- SoundRadar は**完全に視覚的な** Mod です。パケットは**一切送信せず**、改変もしません。サーバーのワールドやエンティティ一覧を読み取ることもなく、クライアントが既に受け取っている音だけを使います。
+- JavaSubtitles は**完全に視覚的な** Mod です。パケットは**一切送信せず**、改変もしません。サーバーのワールドやエンティティ一覧を読み取ることもなく、クライアントが既に受け取っている音だけを使います。
 - 使う情報は**バニラのクライアントが既に再生している音**だけです。サーバーが音を送らないエンティティにはマーカーが出ず、`range` を超えた音も表示しません。
 - PvP サーバーでは、周囲のプレイヤーを察知できること自体を不公平とみなす場合があります。そのため **`players`** フラグはオフにでき、Mob のカテゴリとは別のキーになっています。
 - 音そのものより早く反応することはありません。オーディオシステムが受け取る位置とタイミングをそのまま使います。
@@ -131,14 +133,14 @@ lip install github.com/sh-ayu/SoundRadar
 
 ## ビルド
 
-xmake 3.x と clang-cl を備えた Windows x64 開発環境で、SoundRadar フォルダーから実行してください。
+xmake 3.x と clang-cl を備えた Windows x64 開発環境で、プロジェクトのフォルダーから実行してください。
 
 ```powershell
 xmake f -m release -y
 xmake build -y
 ```
 
-Mod は `bin/SoundRadar/` に配置され、リリース用 ZIP `SoundRadar-client-windows-x64.zip` は `SoundRadar/` → `mods/SoundRadar/` の構成で作られます。
+Mod は `bin/JavaSubtitles/` に配置され、リリース用 ZIP `JavaSubtitles-client-windows-x64.zip` は `JavaSubtitles/` → `mods/JavaSubtitles/` の構成で作られます。
 
 分類器には LeviLamina を必要としない単体テストがあります。
 
@@ -147,7 +149,7 @@ clang-cl /std:c++20 /EHsc /utf-8 /W4 /I src\core src\core\Classifier.cpp tests\C
 build-tests\classifier_test.exe
 ```
 
-アイコンを作り直す場合（Python と Pillow が必要です）。
+`assets/icon-source.png` からアイコンを作り直す場合（Python と Pillow が必要です）。
 
 ```powershell
 python scripts/generate_icon.py

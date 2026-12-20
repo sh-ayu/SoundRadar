@@ -135,12 +135,12 @@ std::optional<Config> loadConfig(ll::mod::NativeMod& mod, std::filesystem::path 
         std::error_code error;
         bool exists = std::filesystem::exists(path, error);
         if (error) {
-            mod.getLogger().warn("Could not inspect SoundRadar config: {}", error.message());
+            mod.getLogger().warn("Could not inspect JavaSubtitles config: {}", error.message());
             return std::nullopt;
         }
         if (!exists) {
             auto initial = ll::reflection::serialize<Json>(defaults).value().dump(4);
-            if (!writeFileAtomic(path, initial)) mod.getLogger().warn("Could not create SoundRadar config");
+            if (!writeFileAtomic(path, initial)) mod.getLogger().warn("Could not create JavaSubtitles config");
             return defaults;
         }
         Json data;
@@ -148,13 +148,13 @@ std::optional<Config> loadConfig(ll::mod::NativeMod& mod, std::filesystem::path 
             // Close the file before a migration save: Windows cannot replace a file that is still open.
             std::ifstream stream(path);
             if (!stream) {
-                mod.getLogger().warn("Could not open SoundRadar config.");
+                mod.getLogger().warn("Could not open JavaSubtitles config.");
                 return std::nullopt;
             }
             data = Json::parse(stream, nullptr, false, true);
         }
         if (!data.is_object()) {
-            mod.getLogger().warn("Could not read SoundRadar config.");
+            mod.getLogger().warn("Could not read JavaSubtitles config.");
             return std::nullopt;
         }
 
@@ -201,12 +201,12 @@ std::optional<Config> loadConfig(ll::mod::NativeMod& mod, std::filesystem::path 
             // Keep settings unknown to this build when supplementing known fields.
             data.update(normalized);
             if (!writeFileAtomic(path, data.dump(4))) {
-                mod.getLogger().warn("Could not save migrated SoundRadar config");
+                mod.getLogger().warn("Could not save migrated JavaSubtitles config");
             }
         }
         return config;
     } catch (std::exception const& error) {
-        mod.getLogger().warn("Could not load SoundRadar config: {}", error.what());
+        mod.getLogger().warn("Could not load JavaSubtitles config: {}", error.what());
         return std::nullopt;
     }
 }

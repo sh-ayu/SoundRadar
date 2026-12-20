@@ -1,4 +1,4 @@
-// SoundRadar classifier: pure C++20, standard library only.
+// JavaSubtitles classifier: pure C++20, standard library only.
 // No LeviLamina includes — this file must build on its own (tests/ClassifierTest.cpp).
 //
 // Data sources (see NOTES-deepseek.md for details):

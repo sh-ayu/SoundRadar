@@ -35,7 +35,7 @@ if has_config("with_mod") then
         add_requires("levilamina 26.60.10", {configs = {target_type = "client"}})
     end
 
-    target("SoundRadar")
+    target("JavaSubtitles")
         set_kind("shared")
         set_languages("c++20")
         set_toolchains("clang-cl")
@@ -49,7 +49,7 @@ if has_config("with_mod") then
         add_packages("magic_enum", "nlohmann_json")
         add_rules("@levibuildscript/linkrule")
         add_rules("@levibuildscript/modpacker", {
-            modName = "SoundRadar", modFile = "SoundRadar.dll", modVersion = "1.0.3", modPlatform = "client"
+            modName = "JavaSubtitles", modFile = "JavaSubtitles.dll", modVersion = "1.0.5", modPlatform = "client"
         })
         if has_config("ll_src") then
             assert(has_config("ll_libdir"), "ll_src requires ll_libdir for the matching LeviLamina.lib")
@@ -69,10 +69,10 @@ if has_config("with_mod") then
         after_build(function (target)
             import("utils.archive")
             local bin = path.join(os.projectdir(), "bin")
-            local mod = path.join(bin, "SoundRadar")
-            local files = {"SoundRadar/SoundRadar.dll", "SoundRadar/manifest.json", "SoundRadar/modmenu.json"}
+            local mod = path.join(bin, "JavaSubtitles")
+            local files = {"JavaSubtitles/JavaSubtitles.dll", "JavaSubtitles/manifest.json", "JavaSubtitles/modmenu.json"}
             os.mkdir(mod)
-            os.cp(target:targetfile(), path.join(mod, "SoundRadar.dll"))
+            os.cp(target:targetfile(), path.join(mod, "JavaSubtitles.dll"))
             os.cp(path.join(os.projectdir(), "manifest.json"), mod)
             os.cp(path.join(os.projectdir(), "modmenu.json"), mod)
             for _, asset in ipairs({"assets/icon.png", "LICENSE", "THIRD_PARTY_NOTICES.md"}) do
@@ -80,7 +80,7 @@ if has_config("with_mod") then
                 if os.isfile(source) then
                     local name = path.filename(asset)
                     os.cp(source, path.join(mod, name))
-                    table.insert(files, "SoundRadar/" .. name)
+                    table.insert(files, "JavaSubtitles/" .. name)
                 end
             end
             local licenses = path.join(os.projectdir(), "licenses")
@@ -89,9 +89,9 @@ if has_config("with_mod") then
                 local destination = path.join(mod, "licenses", relative)
                 os.mkdir(path.directory(destination))
                 os.cp(source, destination)
-                table.insert(files, path.join("SoundRadar", "licenses", relative))
+                table.insert(files, path.join("JavaSubtitles", "licenses", relative))
             end
-            local zip = path.join(bin, "SoundRadar-client-windows-x64.zip")
+            local zip = path.join(bin, "JavaSubtitles-client-windows-x64.zip")
             if os.isfile(zip) then os.rm(zip) end
             archive.archive(zip, files, {curdir = bin})
         end)
