@@ -1,6 +1,7 @@
 #include "Config.h"
 #include "core/Caption.h"
 #include "core/Subtitles.h"
+#include "mod/LLCompat.h"
 
 #include <ll/api/event/EventBus.h>
 #include <ll/api/event/client/ClientExitLevelEvent.h>
@@ -50,6 +51,8 @@
 #include <numbers>
 #include <optional>
 #include <utility>
+
+using llcompat::raw;
 
 template <>
 struct magic_enum::customize::enum_range<SharedTypes::Legacy::LevelSoundEvent> {
@@ -283,7 +286,7 @@ void playLevel(Level const& level, LevelEvent event, Vec3 const& pos, ActorSound
         isPlayer = actor->isPlayer();
         isLocal = actor->isLocalPlayer();
     } else if (identifier) {
-        type = identifier->mIdentifier.mFullName.get();
+        type = raw(identifier->mIdentifier.mFullName);
         // Full names carry an init-event suffix such as "minecraft:sheep<>".
         type = type.substr(0, type.find('<'));
         id = actorId(identifier->mActorId);
@@ -384,7 +387,7 @@ LL_TYPE_INSTANCE_HOOK(PlayNamedSoundOptions, ll::memory::HookPriority::Normal, S
                       PlaySoundOptions& options) {
     if (playingNamed) return origin(options);
     NamedSoundScope scope;
-    captureNamed(options.mName.get(), options.mPosition.get());
+    captureNamed(raw(options.mName), raw(options.mPosition));
     return origin(options);
 }
 
@@ -464,16 +467,16 @@ CameraView cameraView(ClientInstance& client, LocalPlayer const& player) {
     auto* renderer = client.getLevelRenderer();
     if (renderer && renderer->mLevelRendererPlayer.get()) {
         auto const& camera = *renderer->mLevelRendererPlayer.get();
-        auto const& forward = camera.mCameraForward.get();
+        auto const& forward = raw(camera.mCameraForward);
         float horizontal = std::hypot(forward.x, forward.z);
         if (std::isfinite(horizontal) && std::isfinite(forward.y) && (horizontal > 0.001f || std::abs(forward.y) > 0.001f)) {
-            auto const& up = camera.mCameraUp.get();
+            auto const& up = raw(camera.mCameraUp);
             float yaw = std::atan2(-forward.x, forward.z) * Degrees;
             if (horizontal <= 0.001f) {
                 float sign = forward.y > 0 ? -1.f : 1.f;
                 yaw = std::atan2(-up.x * sign, up.z * sign) * Degrees;
             }
-            return {point(camera.mCameraPos.get()), yaw, -std::atan2(forward.y, horizontal) * Degrees};
+            return {point(raw(camera.mCameraPos)), yaw, -std::atan2(forward.y, horizontal) * Degrees};
         }
     }
     auto const& rotation = player.getRotation();
@@ -560,7 +563,7 @@ void flushQuads(MinecraftUIRenderContext& context) {
     ShaderColor&   shader = screen.currentShaderColor;
     auto const&    material =
         ScreenRenderer::mScreenMaterials()[static_cast<int>(ScreenRenderer::ScreenMaterial::FillGradient)];
-    auto previous = shader.color.get();
+    auto previous = raw(shader.color);
     shader.color = mce::Color(1.f, 1.f, 1.f, 1.f);
     shader.dirty = true;
     tessellator.begin({}, mce::PrimitiveMode::QuadList, static_cast<int>(quads.size() * 4), false);
